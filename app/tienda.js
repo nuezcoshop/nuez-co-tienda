@@ -983,7 +983,8 @@ function Banners({ banners, nombre, bienvenida, sinBienvenida, grande, onEnlace 
               className="w-full h-full object-cover"
             />
           );
-          const imagen = ancho ? (
+          // Cada banner usa su propia imagen ancha en la compu si la tiene (aunque otro banner no la tenga todavía).
+          const imagen = b.imagen_escritorio_url ? (
             <picture>
               <source media="(min-width: 768px)" srcSet={b.imagen_escritorio_url} />
               {img}
