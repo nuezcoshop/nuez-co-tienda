@@ -6,6 +6,7 @@ import { limpiarEscalones } from "./escalones";
 import Tienda from "./tienda";
 import Popup from "./popup";
 import Visitas from "./visitas";
+import { slugify } from "@/lib/seo";
 
 // La página se genera en el servidor y se refresca sola cada 60 segundos:
 // carga rápido en el celular y no consulta la base en cada visita.
@@ -79,6 +80,7 @@ export default async function Page() {
       {tipo.css && <style id="nz-tipo-css">{tipo.css}</style>}
     </>
   );
+  const categoriasSeo = [...new Set((prod.data || []).map((x) => String(x.categoria || "").trim()).filter(Boolean))];
   const fotosCategorias = {};
   (catf.data || []).forEach((f) => (fotosCategorias[f.categoria] = f.url));
 
@@ -144,6 +146,19 @@ export default async function Page() {
         banners={ban.data || []}
         destacados={(dest.data || []).map((d) => String(d.producto_id))}
         config={config} fotosCategorias={fotosCategorias} hayError={!!prod.error} />
+      {categoriasSeo.length > 0 && (
+        <nav aria-label="Categorías" className="max-w-5xl mx-auto px-4 pb-10 text-center text-xs" style={{ color: "var(--tinta-suave, #777)" }}>
+          <p className="font-semibold mb-1">Explorá por categoría</p>
+          <p className="leading-relaxed">
+            {categoriasSeo.map((cat, i) => (
+              <span key={cat}>
+                {i > 0 && " · "}
+                <a href={`/categoria/${slugify(cat)}`} className="underline">{cat}</a>
+              </span>
+            ))}
+          </p>
+        </nav>
+      )}
     </div>
   );
 }
