@@ -103,9 +103,36 @@ export default async function Page() {
   const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
   const popupVigente = !!c.popup_activo && !!String(c.popup_titulo || "").trim() && (!c.popup_hasta || String(c.popup_hasta).slice(0, 10) >= hoy);
 
+  // Datos para Google (negocio local): aparecen en el panel del negocio y en Maps/búsquedas.
+  const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.nuezco.com.ar";
+  const negocio = {
+    "@context": "https://schema.org",
+    "@type": "Store",
+    "@id": SITE + "/#negocio",
+    name: config.nombre,
+    url: SITE + "/",
+    image: SITE + "/icon.png",
+    logo: SITE + "/icon.png",
+    description: String(c.seo_descripcion || "").trim() || "Dietética y tienda natural en Río Cuarto.",
+    ...(config.whatsapp ? { telephone: "+" + config.whatsapp } : {}),
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: config.direccion || undefined,
+      addressLocality: "Río Cuarto",
+      addressRegion: "Córdoba",
+      addressCountry: "AR",
+    },
+    ...(config.sucursal ? { geo: { "@type": "GeoCoordinates", latitude: config.sucursal.lat, longitude: config.sucursal.lng } } : {}),
+    ...(config.instagram ? { sameAs: [config.instagram] } : {}),
+    areaServed: "Río Cuarto, Córdoba, Argentina",
+    currenciesAccepted: "ARS",
+  };
+  const sitio = { "@context": "https://schema.org", "@type": "WebSite", name: config.nombre, url: SITE + "/", inLanguage: "es-AR" };
+
   return (
     <div className="nz-tema" style={{ ...colores, ...tipo.vars, color: "var(--tinta)" }}>
       {estilosTipo}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([negocio, sitio]) }} />
       <VistaPrevia />
       <Visitas />
       {popupVigente && (

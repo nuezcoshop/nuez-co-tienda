@@ -9,6 +9,7 @@ const montserrat = Montserrat({
 });
 
 const nombre = process.env.NEXT_PUBLIC_NOMBRE_TIENDA || "Nuez Co";
+const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.nuezco.com.ar";
 
 // Se refresca solo cada 60 segundos, igual que la tienda.
 export const revalidate = 60;
@@ -30,11 +31,15 @@ export async function generateMetadata() {
   const descripcion = (c.seo_descripcion || "").trim() || DESCRIPCION;
   const imagen = (c.seo_imagen || "").trim();
   return {
+    metadataBase: new URL(SITE),
     title: titulo,
     description: descripcion,
+    alternates: { canonical: "/" },
+    robots: { index: true, follow: true },
     openGraph: {
       title: titulo,
       description: descripcion,
+      url: "/",
       type: "website",
       locale: "es_AR",
       siteName: c.nombre || nombre,
