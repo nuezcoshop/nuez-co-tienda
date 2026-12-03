@@ -36,6 +36,7 @@ export async function generateMetadata() {
     description: descripcion,
     alternates: { canonical: "/" },
     robots: { index: true, follow: true },
+    verification: { google: "bzrsxoEpZaa68v9Fei7HrLSwJy61nGRTGIbDFmE0cAE" }, // Google Search Console
     openGraph: {
       title: titulo,
       description: descripcion,
