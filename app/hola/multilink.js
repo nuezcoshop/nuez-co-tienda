@@ -136,16 +136,19 @@ export default function Multilink({ saludo = true, alCargar }) {
     tienda: <Boton key="tienda" href={tienda} icono="🛒" titulo="Tienda online" sub="Pedí desde tu casa" />,
     ubicacion:
       links.ubicacion_activa !== false && direccion ? (
-        <div key="ubicacion" className="space-y-3">
-          <div className="flex items-center gap-4 w-full rounded-2xl bg-white border border-[var(--borde)] px-5 py-4 shadow-sm">
-            <span className="text-3xl">📍</span>
-            <span className="flex-1 text-left">
-              <span className="block text-base font-bold text-[var(--tinta)]">Ubicación</span>
-              <span className="block text-xs text-[var(--tinta-suave)]">{direccion}, Río Cuarto</span>
-            </span>
-          </div>
-          {hrefMapa && <Boton href={hrefMapa} icono="🧭" titulo="Cómo llegar" sub="Abrilo en Google Maps" />}
-        </div>
+        <a
+          key="ubicacion"
+          href={hrefMapa || undefined}
+          className="flex items-center gap-4 w-full rounded-2xl bg-white border border-[var(--borde)] px-5 py-4 shadow-sm active:scale-[0.99]"
+        >
+          <span className="text-3xl">📍</span>
+          <span className="flex-1 text-left">
+            <span className="block text-base font-bold text-[var(--tinta)]">Ubicación</span>
+            <span className="block text-xs text-[var(--tinta-suave)]">{direccion}, Río Cuarto</span>
+            {hrefMapa && <span className="block text-xs font-bold text-[var(--tinta)] mt-1">Cómo llegar →</span>}
+          </span>
+          {hrefMapa && <span className="text-[var(--tinta-suave)]">›</span>}
+        </a>
       ) : null,
     wifi: links.wifi_nombre ? (
       <button
