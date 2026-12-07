@@ -127,28 +127,52 @@ export default function Multilink({ saludo = true, alCargar }) {
   const numeroWa = String(links.whatsapp || "").replace(/\D/g, "");
   const wa = numeroWa ? `https://wa.me/${numeroWa}?text=${encodeURIComponent("¡Hola Nuez Co! Los agendo 💛")}` : "";
 
+  const direccion = String(links.direccion || "").trim();
+  const urlMapa = String(links.ubicacion_url || "").trim() || (direccion ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion + ", Río Cuarto, Córdoba, Argentina")}` : "");
+  const hrefMapa = enlaceResena(urlMapa);
+  const bloques = {
+    resena: resena ? <Boton key="resena" href={resena} icono="⭐" titulo="Dejá tu reseña en Google" sub="Nos ayuda muchísimo" /> : null,
+    instagram: ig ? <Boton key="instagram" href={ig} icono="📸" titulo="Seguinos en Instagram" sub={`@${usuarioInstagram(links.instagram)}`} /> : null,
+    tienda: <Boton key="tienda" href={tienda} icono="🛒" titulo="Tienda online" sub="Pedí desde tu casa" />,
+    ubicacion:
+      links.ubicacion_activa !== false && direccion ? (
+        <div key="ubicacion" className="space-y-3">
+          <div className="flex items-center gap-4 w-full rounded-2xl bg-white border border-[var(--borde)] px-5 py-4 shadow-sm">
+            <span className="text-3xl">📍</span>
+            <span className="flex-1 text-left">
+              <span className="block text-base font-bold text-[var(--tinta)]">Ubicación</span>
+              <span className="block text-xs text-[var(--tinta-suave)]">{direccion}, Río Cuarto</span>
+            </span>
+          </div>
+          {hrefMapa && <Boton href={hrefMapa} icono="🧭" titulo="Cómo llegar" sub="Abrilo en Google Maps" />}
+        </div>
+      ) : null,
+    wifi: links.wifi_nombre ? (
+      <button
+        key="wifi"
+        type="button"
+        onClick={() => setVerWifi(true)}
+        className="flex items-center gap-4 w-full rounded-2xl bg-white border border-[var(--borde)] px-5 py-4 shadow-sm active:scale-[0.99]"
+      >
+        <span className="text-3xl">📶</span>
+        <span className="flex-1 text-left">
+          <span className="block text-base font-bold text-[var(--tinta)]">Conectate al WiFi</span>
+          <span className="block text-xs text-[var(--tinta-suave)]">Escaneá el QR y listo</span>
+        </span>
+        <span className="text-[var(--tinta-suave)]">›</span>
+      </button>
+    ) : null,
+    whatsapp: wa ? <Boton key="whatsapp" href={wa} icono="💬" titulo="Agendanos en WhatsApp" sub="Escribinos y enterate de las novedades" /> : null,
+  };
+  const TODAS = ["resena", "instagram", "tienda", "ubicacion", "wifi", "whatsapp"];
+  const pedido = Array.isArray(links.orden) ? links.orden.filter((k) => TODAS.includes(k)) : [];
+  const orden = [...pedido, ...TODAS.filter((k) => !pedido.includes(k))];
+
   return (
     <div className="mt-4 space-y-3" data-android={android ? "1" : "0"}>
       {saludo && <p className="text-center text-base font-semibold text-[var(--tinta)] mb-2">¡Gracias por visitarnos!</p>}
-      {resena && <Boton href={resena} icono="⭐" titulo="Dejá tu reseña en Google" sub="Nos ayuda muchísimo" />}
-      {ig && <Boton href={ig} icono="📸" titulo="Seguinos en Instagram" sub={`@${usuarioInstagram(links.instagram)}`} />}
-      <Boton href={tienda} icono="🛒" titulo="Tienda online" sub="Pedí desde tu casa" />
-      {links.wifi_nombre && (
-        <button
-          type="button"
-          onClick={() => setVerWifi(true)}
-          className="flex items-center gap-4 w-full rounded-2xl bg-white border border-[var(--borde)] px-5 py-4 shadow-sm active:scale-[0.99]"
-        >
-          <span className="text-3xl">📶</span>
-          <span className="flex-1 text-left">
-            <span className="block text-base font-bold text-[var(--tinta)]">Conectate al WiFi</span>
-            <span className="block text-xs text-[var(--tinta-suave)]">Escaneá el QR y listo</span>
-          </span>
-          <span className="text-[var(--tinta-suave)]">›</span>
-        </button>
-      )}
+      {orden.map((k) => bloques[k]).filter(Boolean)}
       {verWifi && <WifiPanel nombre={links.wifi_nombre} clave={links.wifi_clave} seguridad={links.wifi_seguridad} onClose={() => setVerWifi(false)} />}
-      {wa && <Boton href={wa} icono="💬" titulo="Agendanos en WhatsApp" sub="Escribinos y enterate de las novedades" />}
     </div>
   );
 }
