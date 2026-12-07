@@ -144,8 +144,7 @@ export default function Multilink({ saludo = true, alCargar }) {
           <span className="text-3xl">📍</span>
           <span className="flex-1 text-left">
             <span className="block text-base font-bold text-[var(--tinta)]">Ubicación</span>
-            <span className="block text-xs text-[var(--tinta-suave)]">{direccion}, Río Cuarto</span>
-            {hrefMapa && <span className="block text-xs font-bold text-[var(--tinta)] mt-1">Cómo llegar →</span>}
+            <span className="block text-xs text-[var(--tinta-suave)]">Visitanos: {direccion}</span>
           </span>
           {hrefMapa && <span className="text-[var(--tinta-suave)]">›</span>}
         </a>
