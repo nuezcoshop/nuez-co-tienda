@@ -107,7 +107,10 @@ export default function Multilink({ saludo = true, alCargar }) {
     setAndroid(esAndroid());
     (async () => {
       try {
-        const { data } = await supabase.rpc("multilink_publico");
+        // El WiFi solo se ve con el enlace secreto de la tarjeta (/hola?w=...). En el /hola público no aparece.
+        let token = "";
+        try { token = new URLSearchParams(window.location.search).get("w") || ""; } catch (e) {}
+        const { data } = await supabase.rpc("multilink_publico", token ? { p_token: token } : {});
         setLinks(data || {});
         if (alCargar) alCargar(data || {});
       } catch (e) {
