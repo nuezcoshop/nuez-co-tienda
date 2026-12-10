@@ -1,6 +1,7 @@
 "use client";
 
 import Escalera from "./escalera";
+import ArmadorBox from "./armador-box";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CONDICIONES } from "@/lib/condiciones";
 import { estadoEscalones, textoBeneficio } from "./escalones";
@@ -18,6 +19,7 @@ const MapaEnvio = dynamic(() => import("./mapa-envio"), {
 
 const TODOS = "__todos";
 const CLAVE_CARRITO = "nuezco_carrito_v1";
+const CLAVE_BOXES = "nuezco_boxes_v1"; // boxes armados por el cliente (duran 12 horas)
 const PASO_KG = 0.05; // se suma/resta de a 50 g
 const ATAJOS_KG = [0.1, 0.25, 0.5, 1, 2];
 
@@ -94,11 +96,47 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
   // Stock en vivo: la página puede tener hasta ~1 minuto de atraso, así que se consulta el stock real
   // al abrir la tienda, al volver a la pestaña, cada tanto, al abrir un producto/carrito y antes de enviar el pedido.
   const [vivo, setVivo] = useState({});
-  const productosVivos = useMemo(() => productos.map((p) => (vivo[p.id] ? { ...p, ...vivo[p.id] } : p)), [productos, vivo]);
+  // Boxes personalizados que armó este cliente: entran al carrito pero nunca se muestran en el catálogo.
+  const [extras, setExtras] = useState([]);
+  const [extrasCargados, setExtrasCargados] = useState(false);
+  const [armador, setArmador] = useState(false);
+  const extrasRef = useRef([]);
+  extrasRef.current = extras;
+  const productosVivos = useMemo(() => [...productos, ...extras].map((p) => (vivo[p.id] ? { ...p, ...vivo[p.id] } : p)), [productos, extras, vivo]);
   const { items, porId } = useMemo(() => {
     const c = armarCatalogo(productosVivos);
-    return bolsaId ? { ...c, items: c.items.filter((i) => String(i.id) !== bolsaId) } : c;
+    const sinBox = c.items.filter((i) => !i.combo_personalizado);
+    return { ...c, items: bolsaId ? sinBox.filter((i) => String(i.id) !== bolsaId) : sinBox };
   }, [productosVivos, bolsaId]);
+
+  useEffect(() => {
+    try {
+      const g = JSON.parse(window.localStorage.getItem(CLAVE_BOXES) || "[]");
+      const vigentes = g.filter((x) => x && x.row && Date.now() - Number(x.t) < 12 * 3600 * 1000);
+      setExtras(vigentes.map((x) => x.row));
+      if (new URLSearchParams(window.location.search).get("armar")) setArmador(true);
+    } catch (e) {
+      // sin boxes guardados
+    }
+    setExtrasCargados(true);
+  }, []);
+
+  function agregarBox(row) {
+    try {
+      const car = JSON.parse(window.localStorage.getItem(CLAVE_CARRITO) || "{}");
+      car[row.id] = 1;
+      window.localStorage.setItem(CLAVE_CARRITO, JSON.stringify(car));
+      const g = JSON.parse(window.localStorage.getItem(CLAVE_BOXES) || "[]").filter((x) => x && x.row && Date.now() - Number(x.t) < 12 * 3600 * 1000);
+      g.push({ t: Date.now(), row });
+      window.localStorage.setItem(CLAVE_BOXES, JSON.stringify(g));
+    } catch (e) {
+      // sin almacenamiento: queda solo en esta sesión
+    }
+    setExtras((prev) => (prev.some((x) => x.id === row.id) ? prev : [...prev, row]));
+    setCarrito((prev) => ({ ...prev, [row.id]: 1 }));
+    setArmador(false);
+    setCarritoAbierto(true);
+  }
   const [carrito, setCarrito] = useState({}); // { productoId: cantidad }
   const [listo, setListo] = useState(false);
   const [busqueda, setBusqueda] = useState("");
@@ -162,6 +200,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
 
   // Recupera el carrito guardado en este celular (y lo ajusta a lo que hay hoy).
   useEffect(() => {
+    if (!extrasCargados) return;
     try {
       const guardado = JSON.parse(window.localStorage.getItem(CLAVE_CARRITO) || "{}");
       const limpio = {};
@@ -176,7 +215,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
       // sin carrito guardado
     }
     setListo(true);
-  }, [porId]);
+  }, [porId, extrasCargados]);
 
   useEffect(() => {
     if (!listo) return;
@@ -225,6 +264,8 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
         // Ajusta el carrito a lo que realmente hay.
         const base = {};
         productos.forEach((p) => (base[p.id] = { ...p, ...(mapa[p.id] || {}) }));
+        // Un box armado que ya no existe en la base (se limpió) se considera agotado.
+        extrasRef.current.forEach((p) => (base[p.id] = { ...p, ...(mapa[p.id] || { stock_total: 0, stock_ingrediente: null }) }));
         const nuevo = { ...carritoRef.current };
         let cambio = false;
         Object.entries(nuevo).forEach(([id, c]) => {
@@ -773,6 +814,8 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
           </nav>
         </div>
       )}
+
+      {armador && <ArmadorBox cerrar={() => setArmador(false)} alAgregar={agregarBox} />}
 
       {detalle && (
         <Detalle
@@ -1766,7 +1809,10 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
 
     const detalle = lineas.map((l) => {
       const cant = l.row.unidad === "kg" ? `${formatoCantidad(l.cantidad, "kg")} de ${l.row.nombre}` : `${l.cantidad} × ${l.row.nombre}`;
-      return `• ${cant} — ${money(l.subtotal)}`;
+      const contenido = l.row.combo_personalizado && Array.isArray(l.row.combo_detalle)
+        ? "\n   Incluye: " + l.row.combo_detalle.map((c) => `${c.unidad === "kg" ? formatoCantidad(Number(c.cantidad), "kg") : Number(c.cantidad) + " ×"} ${c.nombre}`).join(", ")
+        : "";
+      return `• ${cant} — ${money(l.subtotal)}${contenido}`;
     });
 
     let lineaEntrega = "Entrega: Retiro en sucursal";
@@ -1918,6 +1964,11 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
               <div key={l.id} className="flex items-center gap-3 py-3 border-b border-[var(--borde)] last:border-0">
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold leading-snug">{l.row.nombre}</p>
+                  {l.row.combo_personalizado && Array.isArray(l.row.combo_detalle) && (
+                    <p className="text-xs text-[var(--tinta-suave)] leading-snug mt-0.5">
+                      {l.row.combo_detalle.map((c) => `${c.unidad === "kg" ? formatoCantidad(Number(c.cantidad), "kg") : Number(c.cantidad) + " ×"} ${c.nombre}`).join(" · ")}
+                    </p>
+                  )}
                   <p className="text-xs text-[var(--tinta-suave)] mt-0.5">
                     {esKg ? formatoCantidad(l.cantidad, "kg") : `${l.cantidad} un.`} · {esKg ? por100(l.precio) : promoNxM(l.row) && ahorroPorCantidad(l.row, l.cantidad) > 0 ? `Promo ${promoNxM(l.row).texto} aplicada` : money(promoNxM(l.row) ? l.row.precio_venta : l.precio) + " c/u"}
                   </p>

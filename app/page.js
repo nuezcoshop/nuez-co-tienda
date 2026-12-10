@@ -19,7 +19,7 @@ const enlacePopup = (l) => {
 
 export default async function Page() {
   const [prod, ban, cfg, catf, dest] = await Promise.all([
-    supabase.from("tienda_productos").select("*").order("nombre"),
+    supabase.from("tienda_productos").select("*").eq("combo_personalizado", false).order("nombre"),
     supabase.from("tienda_banners").select("*").order("orden"),
     // Datos editables desde la pantalla "Tienda online" del sistema. Si todavía no existen,
     // se usan los valores cargados en Vercel como respaldo.
