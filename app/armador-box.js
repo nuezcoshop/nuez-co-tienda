@@ -17,6 +17,8 @@ export default function ArmadorBox({ cerrar, alAgregar }) {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const reqId = useRef(0);
+  const filas = useRef({}); // referencia de cada espacio, para llevar la pantalla hasta donde se sigue eligiendo
+  const lista = useRef(null);
 
   async function cargar() {
     const { data } = await supabase.rpc("armador_publico");
@@ -86,6 +88,15 @@ export default function ArmadorBox({ cerrar, alAgregar }) {
     alAgregar(data.producto);
   }
 
+  // Al elegir, la pantalla acompaña: baja o sube hasta el próximo espacio a completar (o vuelve arriba al terminar).
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (abierto >= 0 && filas.current[abierto]) filas.current[abierto].scrollIntoView({ behavior: "smooth", block: "start" });
+      else if (abierto === -1 && lista.current) lista.current.scrollTo({ top: 0, behavior: "smooth" });
+    }, 60);
+    return () => clearTimeout(t);
+  }, [abierto, sel.join("|")]);
+
   const veces = (id, excluir) => sel.filter((s, j) => s === id && j !== excluir).length;
   const tipoAbierto = abierto >= 0 ? espacios[abierto] : null;
   const opciones = tipoAbierto && cfg ? cfg.productos.filter((p) => Number(tipoAbierto === "g" ? p.cantidad_grande : p.cantidad_chico) > 0) : [];
@@ -112,7 +123,7 @@ export default function ArmadorBox({ cerrar, alAgregar }) {
           )}
         </div>
 
-        <div className="px-5 pb-3 overflow-y-auto min-h-0 flex-1">
+        <div ref={lista} className="px-5 pb-3 overflow-y-auto min-h-0 flex-1">
           {cfg === undefined && <p className="py-8 text-center text-[var(--tinta-suave)]">Cargando…</p>}
           {cfg === null && <p className="py-8 text-center text-[var(--tinta-suave)]">El armador de box todavía no está disponible. ¡Volvé pronto!</p>}
           {cfg && cfg.disponible === false && <p className="py-8 text-center text-[var(--tinta-suave)]">Por ahora no podemos armar más boxes. Escribinos por WhatsApp.</p>}
@@ -123,7 +134,7 @@ export default function ArmadorBox({ cerrar, alAgregar }) {
                   const p = sel[i] ? porId[sel[i]] : null;
                   const activo = abierto === i;
                   return (
-                    <div key={i} className={`rounded-2xl border-2 ${activo ? "border-[var(--verde)]" : "border-[var(--borde)]"} bg-[var(--fondo)]`}>
+                    <div key={i} ref={(el) => (filas.current[i] = el)} style={{ scrollMarginTop: 4 }} className={`rounded-2xl border-2 ${activo ? "border-[var(--verde)]" : "border-[var(--borde)]"} bg-[var(--fondo)]`}>
                       <button
                         onClick={() => (p ? vaciar(i) : setAbierto(activo ? -1 : i))}
                         className="w-full flex items-center gap-3 p-3 text-left"
@@ -146,20 +157,24 @@ export default function ArmadorBox({ cerrar, alAgregar }) {
                         <div className="px-3 pb-3">
                           <div className="grid grid-cols-2 gap-2">
                             {opciones.map((o) => {
-                              const lleno = veces(o.id, i) >= cfg.max_repeticiones;
+                              const ya = veces(o.id, i);
+                              const lleno = ya >= cfg.max_repeticiones;
                               return (
                                 <button
                                   key={o.id}
                                   disabled={lleno}
                                   onClick={() => elegir(i, o.id)}
-                                  className="text-left rounded-xl border border-[var(--borde)] overflow-hidden disabled:opacity-40 active:scale-[0.99]"
+                                  className={`text-left rounded-xl border border-[var(--borde)] overflow-hidden active:scale-[0.99] ${ya > 0 ? "opacity-50" : ""}`}
                                 >
                                   <div className="aspect-[4/3] bg-[var(--fondo-suave)] flex items-center justify-center">
                                     {o.foto_url ? <img src={o.foto_url} alt={o.nombre} decoding="async" loading="lazy" className="w-full h-full object-contain" /> : <span className="text-3xl">🌰</span>}
                                   </div>
                                   <div className="p-2">
                                     <p className="text-xs font-semibold leading-snug">{o.nombre}</p>
-                                    <p className="text-[11px] text-[var(--tinta-suave)] mt-0.5">{lleno ? "Ya lo elegiste el máximo" : gramos(o, tipo === "g" ? o.cantidad_grande : o.cantidad_chico)}</p>
+                                    <p className="text-[11px] text-[var(--tinta-suave)] mt-0.5">
+                                      {ya > 0 ? (lleno ? "Ya lo elegiste el máximo" : "✓ Ya lo elegiste") : gramos(o, tipo === "g" ? o.cantidad_grande : o.cantidad_chico)}
+                                    </p>
+                                    {ya > 0 && !lleno && <p className="text-[11px] text-[var(--tinta)] mt-0.5">Quiero repetir este producto</p>}
                                   </div>
                                 </button>
                               );
