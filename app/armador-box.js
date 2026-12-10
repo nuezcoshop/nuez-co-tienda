@@ -10,7 +10,7 @@ import { money } from "@/lib/catalogo";
 function Bandeja({ cfg, espacios, sel, porId, abierto, onTocar }) {
   const n = cfg.espacios_grandes;
   const hayCentro = cfg.espacios_chicos > 0;
-  const C = 120, R = 112, rc = hayCentro ? 38 : 0, ri = hayCentro ? rc + 8 : 14, hueco = 2.2;
+  const C = 120, R = 112, rc = hayCentro ? 38 : 0, ri = hayCentro ? rc + 8 : 14, hueco = 3;
   const pt = (r, a) => [C + r * Math.cos((a * Math.PI) / 180), C + r * Math.sin((a * Math.PI) / 180)];
   const paso = 360 / n;
   const gajos = [];
@@ -23,7 +23,7 @@ function Bandeja({ cfg, espacios, sel, porId, abierto, onTocar }) {
     gajos.push({ i, d, cx, cy });
   }
   const foto = (i) => (sel[i] && porId[sel[i]] ? porId[sel[i]].foto_url : "");
-  const lado = R * 1.35; // la foto se acerca al centro del bowl y se recorta con la forma del gajo
+  const lado = R * 2.05; // la foto se acerca al centro del bowl y se recorta con la forma del gajo
   return (
     <svg viewBox="0 0 240 240" className="block mx-auto h-[150px] w-[150px]" role="img" aria-label="Tu bandeja">
       <defs>
@@ -32,31 +32,32 @@ function Bandeja({ cfg, espacios, sel, porId, abierto, onTocar }) {
         ))}
         <clipPath id="gajo-centro"><circle cx={C} cy={C} r={rc} /></clipPath>
       </defs>
-      <circle cx={C} cy={C} r={R + 6} fill="var(--fondo-suave)" stroke="var(--borde)" strokeWidth="2" />
+      <circle cx={C} cy={C} r={R + 6} fill="#292722" />
       {gajos.map((g) => {
         const f = foto(g.i);
         const activo = abierto === g.i;
         return (
           <g key={g.i} onClick={() => onTocar(g.i)} style={{ cursor: "pointer" }}>
-            <path d={g.d} fill="var(--fondo)" />
+            <path d={g.d} fill="#3a3731" />
             {f ? (
               <image href={f} x={g.cx - lado / 2} y={g.cy - lado / 2} width={lado} height={lado} preserveAspectRatio="xMidYMid slice" clipPath={`url(#gajo-${g.i})`} />
             ) : (
-              <text x={g.cx} y={g.cy} textAnchor="middle" dominantBaseline="central" fontSize="18" fontWeight="600" fill="var(--tinta-suave)">{g.i + 1}</text>
+              <text x={g.cx} y={g.cy} textAnchor="middle" dominantBaseline="central" fontSize="18" fontWeight="600" fill="#d9d2c0">{g.i + 1}</text>
             )}
-            <path d={g.d} fill="none" stroke={activo ? "var(--verde)" : "var(--borde)"} strokeWidth={activo ? 3 : 1.5} />
+            <path d={g.d} fill="none" stroke={activo ? "var(--acento)" : "#292722"} strokeWidth={activo ? 4 : 2} />
           </g>
         );
       })}
       {hayCentro && (
         <g onClick={() => onTocar(n)} style={{ cursor: "pointer" }}>
-          <circle cx={C} cy={C} r={rc} fill="var(--fondo)" />
+          <circle cx={C} cy={C} r={rc + 4} fill="#292722" />
+          <circle cx={C} cy={C} r={rc} fill="#3a3731" />
           {foto(n) ? (
-            <image href={foto(n)} x={C - rc * 1.5} y={C - rc * 1.5} width={rc * 3} height={rc * 3} preserveAspectRatio="xMidYMid slice" clipPath="url(#gajo-centro)" />
+            <image href={foto(n)} x={C - rc * 1.4} y={C - rc * 1.4} width={rc * 2.8} height={rc * 2.8} preserveAspectRatio="xMidYMid slice" clipPath="url(#gajo-centro)" />
           ) : (
-            <text x={C} y={C} textAnchor="middle" dominantBaseline="central" fontSize="14" fontWeight="600" fill="var(--tinta-suave)">centro</text>
+            <text x={C} y={C} textAnchor="middle" dominantBaseline="central" fontSize="14" fontWeight="600" fill="#d9d2c0">centro</text>
           )}
-          <circle cx={C} cy={C} r={rc} fill="none" stroke={abierto === n ? "var(--verde)" : "var(--borde)"} strokeWidth={abierto === n ? 3 : 1.5} />
+          <circle cx={C} cy={C} r={rc} fill="none" stroke={abierto === n ? "var(--acento)" : "#292722"} strokeWidth={abierto === n ? 4 : 2} />
         </g>
       )}
     </svg>
