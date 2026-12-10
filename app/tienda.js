@@ -100,6 +100,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
   const [extras, setExtras] = useState([]);
   const [extrasCargados, setExtrasCargados] = useState(false);
   const [armador, setArmador] = useState(false);
+  const [armadorNuevo, setArmadorNuevo] = useState(false); // versión con vista previa de la bandeja (en prueba: ?armar=1&nuevo=1)
   const extrasRef = useRef([]);
   extrasRef.current = extras;
   const productosVivos = useMemo(() => [...productos, ...extras].map((p) => (vivo[p.id] ? { ...p, ...vivo[p.id] } : p)), [productos, extras, vivo]);
@@ -114,7 +115,9 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
       const g = JSON.parse(window.localStorage.getItem(CLAVE_BOXES) || "[]");
       const vigentes = g.filter((x) => x && x.row && Date.now() - Number(x.t) < 2 * 3600 * 1000);
       setExtras(vigentes.map((x) => x.row));
-      if (new URLSearchParams(window.location.search).get("armar")) setArmador(true);
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get("armar")) setArmador(true);
+      if (sp.get("nuevo")) setArmadorNuevo(true);
     } catch (e) {
       // sin boxes guardados
     }
@@ -709,10 +712,14 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
         {esInicio && config.armador && !ocultos.includes("armar_box") && (
           <section className="mt-6 rev" data-bloque="armar_box">
             <div className="rounded-3xl border border-[var(--borde)] bg-[var(--fondo-suave)] p-5 text-center">
-              <svg className="mx-auto text-[var(--verde)]" width="56" height="40" viewBox="0 0 56 40" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <rect x="2" y="2" width="52" height="36" rx="8" />
-                <circle cx="14" cy="13" r="5" /><circle cx="28" cy="13" r="5" /><circle cx="42" cy="13" r="5" />
-                <circle cx="14" cy="27" r="5" /><circle cx="28" cy="27" r="5" /><circle cx="42" cy="27" r="5" />
+              <svg className="mx-auto text-[var(--verde)]" width="60" height="60" viewBox="0 0 56 56" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="28" cy="28" r="26" />
+                <circle cx="28" cy="28" r="9" />
+                <line x1="22.7" y1="20.7" x2="13.9" y2="8.6" />
+                <line x1="33.3" y1="20.7" x2="42.1" y2="8.6" />
+                <line x1="36.6" y1="30.8" x2="50.8" y2="35.4" />
+                <line x1="28.0" y1="37.0" x2="28.0" y2="52.0" />
+                <line x1="19.4" y1="30.8" x2="5.2" y2="35.4" />
               </svg>
               <h2 className="esc-tl text-lg font-bold text-[var(--verde)] mt-2"><Escalera texto={(config.armadorTextos && config.armadorTextos.titulo) || "Armá tu propio box"} /></h2>
               <p className="text-sm text-[var(--tinta-suave)] leading-snug mt-1 max-w-xs mx-auto">
@@ -834,7 +841,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
         </div>
       )}
 
-      {armador && <ArmadorBox cerrar={() => setArmador(false)} alAgregar={agregarBox} />}
+      {armador && <ArmadorBox cerrar={() => setArmador(false)} alAgregar={agregarBox} nuevo={armadorNuevo} />}
 
       {detalle && (
         <Detalle

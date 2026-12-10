@@ -6,9 +6,66 @@ import { money } from "@/lib/catalogo";
 
 // "Armá tu box": el cliente elige un producto para cada espacio de la bandeja.
 // No se muestran costos, bandeja ni margen: solo el total, que calcula el servidor.
+// Bandeja circular: n gajos alrededor + un círculo chico al centro. Cada espacio elegido se rellena con la foto del producto.
+function Bandeja({ cfg, espacios, sel, porId, abierto, onTocar }) {
+  const n = cfg.espacios_grandes;
+  const hayCentro = cfg.espacios_chicos > 0;
+  const C = 120, R = 112, rc = hayCentro ? 38 : 0, ri = hayCentro ? rc + 8 : 14, hueco = 2.2;
+  const pt = (r, a) => [C + r * Math.cos((a * Math.PI) / 180), C + r * Math.sin((a * Math.PI) / 180)];
+  const paso = 360 / n;
+  const gajos = [];
+  for (let i = 0; i < n; i++) {
+    const a1 = -90 - paso / 2 + paso * i + hueco;
+    const a2 = -90 - paso / 2 + paso * (i + 1) - hueco;
+    const [x1, y1] = pt(R, a1), [x2, y2] = pt(R, a2), [x3, y3] = pt(ri, a2), [x4, y4] = pt(ri, a1);
+    const d = `M${x1.toFixed(1)} ${y1.toFixed(1)}A${R} ${R} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}L${x3.toFixed(1)} ${y3.toFixed(1)}A${ri} ${ri} 0 0 0 ${x4.toFixed(1)} ${y4.toFixed(1)}Z`;
+    const [cx, cy] = pt((ri + R) / 2, -90 + paso * i);
+    gajos.push({ i, d, cx, cy });
+  }
+  const foto = (i) => (sel[i] && porId[sel[i]] ? porId[sel[i]].foto_url : "");
+  const lado = R * 1.35; // la foto se acerca al centro del bowl y se recorta con la forma del gajo
+  return (
+    <svg viewBox="0 0 240 240" className="block mx-auto h-[150px] w-[150px]" role="img" aria-label="Tu bandeja">
+      <defs>
+        {gajos.map((g) => (
+          <clipPath key={g.i} id={`gajo-${g.i}`}><path d={g.d} /></clipPath>
+        ))}
+        <clipPath id="gajo-centro"><circle cx={C} cy={C} r={rc} /></clipPath>
+      </defs>
+      <circle cx={C} cy={C} r={R + 6} fill="var(--fondo-suave)" stroke="var(--borde)" strokeWidth="2" />
+      {gajos.map((g) => {
+        const f = foto(g.i);
+        const activo = abierto === g.i;
+        return (
+          <g key={g.i} onClick={() => onTocar(g.i)} style={{ cursor: "pointer" }}>
+            <path d={g.d} fill="var(--fondo)" />
+            {f ? (
+              <image href={f} x={g.cx - lado / 2} y={g.cy - lado / 2} width={lado} height={lado} preserveAspectRatio="xMidYMid slice" clipPath={`url(#gajo-${g.i})`} />
+            ) : (
+              <text x={g.cx} y={g.cy} textAnchor="middle" dominantBaseline="central" fontSize="18" fontWeight="600" fill="var(--tinta-suave)">{g.i + 1}</text>
+            )}
+            <path d={g.d} fill="none" stroke={activo ? "var(--verde)" : "var(--borde)"} strokeWidth={activo ? 3 : 1.5} />
+          </g>
+        );
+      })}
+      {hayCentro && (
+        <g onClick={() => onTocar(n)} style={{ cursor: "pointer" }}>
+          <circle cx={C} cy={C} r={rc} fill="var(--fondo)" />
+          {foto(n) ? (
+            <image href={foto(n)} x={C - rc * 1.5} y={C - rc * 1.5} width={rc * 3} height={rc * 3} preserveAspectRatio="xMidYMid slice" clipPath="url(#gajo-centro)" />
+          ) : (
+            <text x={C} y={C} textAnchor="middle" dominantBaseline="central" fontSize="14" fontWeight="600" fill="var(--tinta-suave)">centro</text>
+          )}
+          <circle cx={C} cy={C} r={rc} fill="none" stroke={abierto === n ? "var(--verde)" : "var(--borde)"} strokeWidth={abierto === n ? 3 : 1.5} />
+        </g>
+      )}
+    </svg>
+  );
+}
+
 const gramos = (p, cant) => (p.unidad === "kg" ? `${Math.round(Number(cant))} g` : `${Number(cant)} un.`);
 
-export default function ArmadorBox({ cerrar, alAgregar }) {
+export default function ArmadorBox({ cerrar, alAgregar, nuevo = false }) {
   const [cfg, setCfg] = useState(undefined); // undefined = cargando, null = no disponible
   const [sel, setSel] = useState([]); // producto_id por espacio
   const [abierto, setAbierto] = useState(0); // espacio que se está eligiendo
@@ -110,6 +167,11 @@ export default function ArmadorBox({ cerrar, alAgregar }) {
           <p className="text-sm text-[var(--tinta-suave)] leading-snug mt-1">
             Elegí un producto para cada espacio de la bandeja. Podés repetir el mismo hasta {cfg ? cfg.max_repeticiones : 2} veces.
           </p>
+          {cfg && nuevo && cfg.disponible !== false && (
+            <div className="mt-3">
+              <Bandeja cfg={cfg} espacios={espacios} sel={sel} porId={porId} abierto={abierto} onTocar={(i) => (sel[i] ? vaciar(i) : setAbierto(i))} />
+            </div>
+          )}
           {cfg && (
             <div className="mt-3">
               <div className="flex justify-between text-xs font-semibold text-[var(--verde)] mb-1">
