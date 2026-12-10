@@ -19,7 +19,7 @@ const MapaEnvio = dynamic(() => import("./mapa-envio"), {
 
 const TODOS = "__todos";
 const CLAVE_CARRITO = "nuezco_carrito_v1";
-const CLAVE_BOXES = "nuezco_boxes_v1"; // boxes armados por el cliente (duran 12 horas)
+const CLAVE_BOXES = "nuezco_boxes_v1"; // boxes armados por el cliente (duran 2 horas)
 const PASO_KG = 0.05; // se suma/resta de a 50 g
 const ATAJOS_KG = [0.1, 0.25, 0.5, 1, 2];
 
@@ -112,7 +112,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
   useEffect(() => {
     try {
       const g = JSON.parse(window.localStorage.getItem(CLAVE_BOXES) || "[]");
-      const vigentes = g.filter((x) => x && x.row && Date.now() - Number(x.t) < 12 * 3600 * 1000);
+      const vigentes = g.filter((x) => x && x.row && Date.now() - Number(x.t) < 2 * 3600 * 1000);
       setExtras(vigentes.map((x) => x.row));
       if (new URLSearchParams(window.location.search).get("armar")) setArmador(true);
     } catch (e) {
@@ -126,7 +126,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
       const car = JSON.parse(window.localStorage.getItem(CLAVE_CARRITO) || "{}");
       car[row.id] = 1;
       window.localStorage.setItem(CLAVE_CARRITO, JSON.stringify(car));
-      const g = JSON.parse(window.localStorage.getItem(CLAVE_BOXES) || "[]").filter((x) => x && x.row && Date.now() - Number(x.t) < 12 * 3600 * 1000);
+      const g = JSON.parse(window.localStorage.getItem(CLAVE_BOXES) || "[]").filter((x) => x && x.row && Date.now() - Number(x.t) < 2 * 3600 * 1000);
       g.push({ t: Date.now(), row });
       window.localStorage.setItem(CLAVE_BOXES, JSON.stringify(g));
     } catch (e) {
