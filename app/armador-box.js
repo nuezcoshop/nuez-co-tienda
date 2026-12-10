@@ -66,7 +66,7 @@ function Bandeja({ cfg, espacios, sel, porId, abierto, onTocar }) {
 
 const gramos = (p, cant) => (p.unidad === "kg" ? `${Math.round(Number(cant))} g` : `${Number(cant)} un.`);
 
-export default function ArmadorBox({ cerrar, alAgregar, nuevo = false }) {
+export default function ArmadorBox({ cerrar, alAgregar, nuevo = true }) {
   const [cfg, setCfg] = useState(undefined); // undefined = cargando, null = no disponible
   const [sel, setSel] = useState([]); // producto_id por espacio
   const [abierto, setAbierto] = useState(0); // espacio que se está eligiendo
@@ -161,7 +161,7 @@ export default function ArmadorBox({ cerrar, alAgregar, nuevo = false }) {
 
   return (
     <div className="fundir fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" onClick={cerrar}>
-      <div className="subir bg-[var(--fondo)] w-full sm:max-w-md max-h-[94vh] max-h-[94dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+      <div className="subir bg-[var(--fondo)] w-full sm:max-w-md max-h-[86vh] max-h-[86dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="px-5 pt-5 pb-3 shrink-0 relative">
           <button onClick={cerrar} className="absolute top-4 right-3 w-10 h-10 rounded-full bg-[var(--fondo-suave)] text-lg" aria-label="Cerrar">✕</button>
           <h2 className="t-titulo text-2xl font-light leading-snug pr-10" style={{ fontWeight: 300 }}>Armá tu box</h2>

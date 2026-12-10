@@ -841,7 +841,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
         </div>
       )}
 
-      {armador && <ArmadorBox cerrar={() => setArmador(false)} alAgregar={agregarBox} nuevo={armadorNuevo} />}
+      {armador && <ArmadorBox cerrar={() => setArmador(false)} alAgregar={agregarBox} />}
 
       {detalle && (
         <Detalle
