@@ -18,7 +18,7 @@ const enlacePopup = (l) => {
 };
 
 export default async function Page() {
-  const [prod, ban, cfg, catf, dest] = await Promise.all([
+  const [prod, ban, cfg, catf, dest, arm] = await Promise.all([
     supabase.from("tienda_productos").select("*").eq("combo_personalizado", false).order("nombre"),
     supabase.from("tienda_banners").select("*").order("orden"),
     // Datos editables desde la pantalla "Tienda online" del sistema. Si todavía no existen,
@@ -26,6 +26,8 @@ export default async function Page() {
     supabase.from("tienda_config").select("*").eq("id", 1).maybeSingle(),
     supabase.from("tienda_categorias_fotos").select("categoria, url"),
     supabase.from("tienda_destacados").select("producto_id, orden").order("orden"),
+    // "Armá tu box": se muestra solo si está habilitado en el sistema y hay bandejas.
+    supabase.rpc("armador_estado"),
   ]);
   const c = cfg.data || {};
 
@@ -41,6 +43,7 @@ export default async function Page() {
     escalones: limpiarEscalones(c.escalones, c.envio_gratis_desde !== null && c.envio_gratis_desde !== undefined ? Number(c.envio_gratis_desde) || 0 : Number(process.env.NEXT_PUBLIC_ENVIO_GRATIS_DESDE) || 0),
     bienvenida: c.bienvenida || "",
     instagram: c.instagram || "",
+    armador: !!(arm && arm.data && arm.data.activo && arm.data.disponible),
     bolsa: { activa: !!c.bolsa_activa, productoId: c.bolsa_producto_id ? String(c.bolsa_producto_id) : "", foto: c.bolsa_foto || "" },
     cintaVelocidad: Math.min(10, Math.max(1, Math.round(Number(c.cinta_velocidad) || 4))),
     cinta: String(c.cinta_texto || "").split(/\r?\n/).map((t) => t.trim()).filter(Boolean).slice(0, 6),

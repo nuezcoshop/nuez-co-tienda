@@ -706,6 +706,25 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
         )}
 
 
+        {esInicio && config.armador && !ocultos.includes("armar_box") && (
+          <section className="mt-6 rev" data-bloque="armar_box">
+            <div className="rounded-3xl border border-[var(--borde)] bg-[var(--fondo-suave)] p-5 text-center">
+              <svg className="mx-auto text-[var(--verde)]" width="56" height="40" viewBox="0 0 56 40" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <rect x="2" y="2" width="52" height="36" rx="8" />
+                <circle cx="14" cy="13" r="5" /><circle cx="28" cy="13" r="5" /><circle cx="42" cy="13" r="5" />
+                <circle cx="14" cy="27" r="5" /><circle cx="28" cy="27" r="5" /><circle cx="42" cy="27" r="5" />
+              </svg>
+              <h2 className="esc-tl text-lg font-bold text-[var(--verde)] mt-2"><Escalera texto="Armá tu propio box" /></h2>
+              <p className="text-sm text-[var(--tinta-suave)] leading-snug mt-1 max-w-xs mx-auto">
+                Elegí vos qué lleva cada espacio de la bandeja. Ideal para regalar o para darte un gusto.
+              </p>
+              <button onClick={() => setArmador(true)} className="btn-tienda mt-4 h-12 px-7 rounded-full border-2 border-[var(--verde)] bg-[var(--acento)] text-[var(--sobre-acento)] font-semibold active:scale-[0.93] transition-transform">
+                Armar mi box →
+              </button>
+            </div>
+          </section>
+        )}
+
         {ordenInicio.filter((b) => !ocultos.includes(b)).map((b) => (
           <div key={b} data-bloque={b}>{bloquesInicio[b]}</div>
         ))}
