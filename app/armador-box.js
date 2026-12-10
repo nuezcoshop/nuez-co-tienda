@@ -25,7 +25,7 @@ function Bandeja({ cfg, espacios, sel, porId, abierto, onTocar }) {
   const foto = (i) => (sel[i] && porId[sel[i]] ? porId[sel[i]].foto_url : "");
   const lado = R * 2.05; // la foto se acerca al centro del bowl y se recorta con la forma del gajo
   return (
-    <svg viewBox="0 0 240 240" className="block mx-auto h-[150px] w-[150px]" role="img" aria-label="Tu bandeja">
+    <svg viewBox="0 0 240 240" className="block mx-auto h-[112px] w-[112px]" role="img" aria-label="Tu bandeja">
       <defs>
         {gajos.map((g) => (
           <clipPath key={g.i} id={`gajo-${g.i}`}><path d={g.d} /></clipPath>
@@ -161,20 +161,20 @@ export default function ArmadorBox({ cerrar, alAgregar, nuevo = true }) {
 
   return (
     <div className="fundir fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" onClick={cerrar}>
-      <div className="subir bg-[var(--fondo)] w-full sm:max-w-md max-h-[86vh] max-h-[86dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
-        <div className="px-5 pt-5 pb-3 shrink-0 relative">
+      <div className="subir bg-[var(--fondo)] w-full sm:max-w-md max-h-[88vh] max-h-[88dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <div className="px-5 pt-4 pb-2 shrink-0 relative">
           <button onClick={cerrar} className="absolute top-4 right-3 w-10 h-10 rounded-full bg-[var(--fondo-suave)] text-lg" aria-label="Cerrar">✕</button>
           <h2 className="t-titulo text-2xl font-light leading-snug pr-10" style={{ fontWeight: 300 }}>Armá tu box</h2>
           <p className="text-sm text-[var(--tinta-suave)] leading-snug mt-1">
             Elegí un producto para cada espacio de la bandeja. Podés repetir el mismo hasta {cfg ? cfg.max_repeticiones : 2} veces.
           </p>
           {cfg && nuevo && cfg.disponible !== false && (
-            <div className="mt-3">
+            <div className="mt-2">
               <Bandeja cfg={cfg} espacios={espacios} sel={sel} porId={porId} abierto={abierto} onTocar={(i) => (sel[i] ? vaciar(i) : setAbierto(i))} />
             </div>
           )}
           {cfg && (
-            <div className="mt-3">
+            <div className="mt-2">
               <div className="flex justify-between text-xs font-semibold text-[var(--verde)] mb-1">
                 <span>Espacios completos</span>
                 <span>{completos} de {espacios.length}</span>
