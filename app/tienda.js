@@ -451,9 +451,14 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
     const cat = x.searchParams.get("categoria");
     const bus = x.searchParams.get("buscar");
     const prod = x.searchParams.get("producto");
+    const armar = x.searchParams.get("armar") || /^\/armar-box\/?$/.test(x.pathname);
     const esHome = /^\/?$/.test(x.pathname);
-    if (!cat && !bus && !prod && !esHome) return; // otra página: se abre normal
+    if (!cat && !bus && !prod && !armar && !esHome) return; // otra página: se abre normal
     e.preventDefault();
+    if (armar) {
+      setArmador(true);
+      return;
+    }
     if (cat || bus) {
       setCategoria(cat || "");
       setBusqueda(bus || "");
@@ -711,8 +716,8 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
 
         {esInicio && config.armador && !ocultos.includes("armar_box") && (
           <section className="mt-6 rev" data-bloque="armar_box">
-            <div className="rounded-3xl border border-[var(--borde)] bg-[var(--fondo-suave)] p-5 text-center">
-              <svg className="mx-auto text-[var(--verde)]" width="60" height="60" viewBox="0 0 56 56" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <div className="rounded-3xl border border-[var(--borde)] bg-[var(--fondo-suave)] px-4 py-3.5 text-center">
+              <svg className="mx-auto text-[var(--verde)]" width="40" height="40" viewBox="0 0 56 56" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <circle cx="28" cy="28" r="26" />
                 <circle cx="28" cy="28" r="9" />
                 <line x1="22.7" y1="20.7" x2="13.9" y2="8.6" />
@@ -721,11 +726,11 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
                 <line x1="28.0" y1="37.0" x2="28.0" y2="52.0" />
                 <line x1="19.4" y1="30.8" x2="5.2" y2="35.4" />
               </svg>
-              <h2 className="esc-tl text-lg font-bold text-[var(--verde)] mt-2"><Escalera texto={(config.armadorTextos && config.armadorTextos.titulo) || "Armá tu propio box"} /></h2>
+              <h2 className="esc-tl text-lg font-bold text-[var(--verde)] mt-1"><Escalera texto={(config.armadorTextos && config.armadorTextos.titulo) || "Armá tu propio box"} /></h2>
               <p className="text-sm text-[var(--tinta-suave)] leading-snug mt-1 max-w-xs mx-auto">
                 {(config.armadorTextos && config.armadorTextos.texto) || "Elegí vos qué lleva cada espacio de la bandeja. Ideal para regalar o para darte un gusto."}
               </p>
-              <button onClick={() => setArmador(true)} className="btn-tienda mt-4 h-12 px-7 rounded-full border-2 border-[var(--verde)] bg-[var(--acento)] text-[var(--sobre-acento)] font-semibold active:scale-[0.93] transition-transform">
+              <button onClick={() => setArmador(true)} className="btn-tienda mt-3 h-11 px-7 rounded-full border-2 border-[var(--verde)] bg-[var(--acento)] text-[var(--sobre-acento)] font-semibold active:scale-[0.93] transition-transform">
                 {(config.armadorTextos && config.armadorTextos.boton) || "Armar mi box"} →
               </button>
             </div>
