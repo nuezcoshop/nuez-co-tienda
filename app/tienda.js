@@ -1813,24 +1813,39 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
 
   // Reserva para otra fecha: una sola fecha para todo el pedido (retiro en sucursal).
   const res = config.reservas && config.reservas.activo ? config.reservas : null;
-  const reservaOn = !!res && entrega === "retiro";
+  const hayBoxPersonalizado = lineas.some((l) => l.row.combo_personalizado);
+  const reservaOn = !!res && entrega === "retiro" && hayBoxPersonalizado;
   const fechaFinal = reservaOn && cuando === "reservar" ? fechaRetiro : "";
   const hoyAR = new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
-  const gruposDias = useMemo(() => {
+  // Calendario: meses que cubren los rangos; solo se pueden elegir días habilitados, sin domingos y no completos.
+  const meses = useMemo(() => {
     if (!res) return [];
     const ocup = res.ocupados || {};
-    return (Array.isArray(res.rangos) ? res.rangos : [])
-      .map((r) => {
-        const dias = [];
-        const fin = new Date(r.hasta + "T12:00:00");
-        for (let d = new Date(r.desde + "T12:00:00"); d <= fin; d.setDate(d.getDate() + 1)) {
-          const iso = d.toLocaleDateString("en-CA");
-          if (iso < hoyAR) continue;
-          dias.push({ iso, completo: res.tope != null && Number(ocup[iso] || 0) >= Number(res.tope) });
-        }
-        return { desde: r.desde, hasta: r.hasta, dias };
-      })
-      .filter((g) => g.dias.length > 0);
+    const hab = {};
+    (Array.isArray(res.rangos) ? res.rangos : []).forEach((r) => {
+      if (!r.desde || !r.hasta) return;
+      const fin = new Date(r.hasta + "T12:00:00");
+      for (let d = new Date(r.desde + "T12:00:00"); d <= fin; d.setDate(d.getDate() + 1)) {
+        const iso = d.toLocaleDateString("en-CA");
+        if (iso < hoyAR || d.getDay() === 0) continue;
+        hab[iso] = res.tope != null && Number(ocup[iso] || 0) >= Number(res.tope) ? "completo" : "ok";
+      }
+    });
+    const isos = Object.keys(hab).sort();
+    if (isos.length === 0) return [];
+    const claves = [...new Set(isos.map((x) => x.slice(0, 7)))];
+    return claves.map((k) => {
+      const [a, m] = k.split("-").map(Number);
+      const primero = new Date(a, m - 1, 1, 12);
+      const offset = (primero.getDay() + 6) % 7; // semana desde lunes
+      const diasMes = new Date(a, m, 0).getDate();
+      const celdas = Array(offset).fill(null);
+      for (let n = 1; n <= diasMes; n++) {
+        const iso = `${k}-${String(n).padStart(2, "0")}`;
+        celdas.push({ n, iso, estado: hab[iso] || "no" });
+      }
+      return { k, titulo: primero.toLocaleDateString("es-AR", { month: "long", year: "numeric" }), celdas };
+    });
   }, [res, hoyAR]);
   const largo = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
 
@@ -2140,24 +2155,28 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
                     <p className="text-xs text-[var(--tinta-suave)] leading-snug mb-2">
                       {res.texto || "Elegí el día en que querés pasar a buscarlo. Te lo dejamos preparado y reservado para esa fecha."}
                     </p>
-                    {gruposDias.length === 0 && <p className="text-xs text-red-600">Por ahora no hay fechas disponibles para reservar.</p>}
-                    {gruposDias.map((g) => (
-                      <div key={g.desde} className="mb-2">
-                        <p className="text-[11px] text-[var(--tinta-suave)] mb-1">
-                          Del {new Date(g.desde + "T12:00:00").toLocaleDateString("es-AR", { day: "numeric", month: "long" })} al {new Date(g.hasta + "T12:00:00").toLocaleDateString("es-AR", { day: "numeric", month: "long" })}
-                        </p>
-                        <div className="flex flex-wrap gap-1">
-                          {g.dias.map((d) => (
-                            <button
-                              key={d.iso}
-                              disabled={d.completo}
-                              onClick={() => setFechaRetiro(d.iso)}
-                              className={`w-[3rem] h-11 rounded-lg border text-center leading-tight ${fechaRetiro === d.iso ? "border-[var(--verde)] bg-[var(--verde-claro)] text-[var(--verde)] font-bold border-2" : "border-[var(--borde)] bg-transparent"} ${d.completo ? "opacity-40 line-through" : ""}`}
-                            >
-                              <span className="block text-[9px] uppercase text-[var(--tinta-suave)]">{new Date(d.iso + "T12:00:00").toLocaleDateString("es-AR", { weekday: "short" }).replace(".", "")}</span>
-                              <span className="block text-sm">{Number(d.iso.slice(8))}</span>
-                            </button>
+                    {meses.length === 0 && <p className="text-xs text-red-600">Por ahora no hay fechas disponibles para reservar.</p>}
+                    {meses.map((m) => (
+                      <div key={m.k} className="mb-3">
+                        <p className="text-xs font-semibold capitalize mb-1">{m.titulo}</p>
+                        <div className="grid grid-cols-7 gap-1 text-center">
+                          {["L", "M", "M", "J", "V", "S", "D"].map((x, ix) => (
+                            <span key={ix} className="text-[10px] text-[var(--tinta-suave)]">{x}</span>
                           ))}
+                          {m.celdas.map((c, ix) =>
+                            c === null ? (
+                              <span key={"v" + ix} />
+                            ) : (
+                              <button
+                                key={c.iso}
+                                disabled={c.estado !== "ok"}
+                                onClick={() => setFechaRetiro(c.iso)}
+                                className={`h-9 rounded-lg text-sm ${fechaRetiro === c.iso ? "border-2 border-[var(--verde)] bg-[var(--verde-claro)] text-[var(--verde)] font-bold" : c.estado === "ok" ? "border border-[var(--borde)] font-semibold" : "text-[var(--tinta-suave)] opacity-30"} ${c.estado === "completo" ? "line-through" : ""}`}
+                              >
+                                {c.n}
+                              </button>
+                            )
+                          )}
                         </div>
                       </div>
                     ))}
