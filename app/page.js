@@ -151,7 +151,7 @@ export default async function Page() {
         destacados={(dest.data || []).map((d) => String(d.producto_id))}
         config={config} fotosCategorias={fotosCategorias} hayError={!!prod.error} />
       {categoriasSeo.length > 0 && (
-        <nav aria-label="Categorías" className="max-w-5xl mx-auto px-4 pb-10 text-center text-xs" style={{ color: "var(--tinta-suave, #777)" }}>
+        <nav aria-label="Categorías" className="sr-only">
           <p className="font-semibold mb-1">Explorá por categoría</p>
           <p className="leading-relaxed">
             {categoriasSeo.map((cat, i) => (
