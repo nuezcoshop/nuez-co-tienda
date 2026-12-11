@@ -18,7 +18,7 @@ const enlacePopup = (l) => {
 };
 
 export default async function Page() {
-  const [prod, ban, cfg, catf, dest, arm] = await Promise.all([
+  const [prod, ban, cfg, catf, dest, arm, res] = await Promise.all([
     supabase.from("tienda_productos").select("*").eq("combo_personalizado", false).order("nombre"),
     supabase.from("tienda_banners").select("*").order("orden"),
     // Datos editables desde la pantalla "Tienda online" del sistema. Si todavía no existen,
@@ -28,6 +28,8 @@ export default async function Page() {
     supabase.from("tienda_destacados").select("producto_id, orden").order("orden"),
     // "Armá tu box": se muestra solo si está habilitado en el sistema y hay bandejas.
     supabase.rpc("armador_estado"),
+    // Reservas para otra fecha de retiro (se prende y se configura desde el POS).
+    supabase.rpc("reservas_estado"),
   ]);
   const c = cfg.data || {};
 
@@ -44,6 +46,7 @@ export default async function Page() {
     bienvenida: c.bienvenida || "",
     instagram: c.instagram || "",
     armador: !!(arm && arm.data && arm.data.activo && arm.data.disponible),
+    reservas: res && res.data && res.data.activo ? res.data : { activo: false },
     armadorTextos: { titulo: c.armador_titulo || "", texto: c.armador_texto || "", boton: c.armador_boton || "" },
     bolsa: { activa: !!c.bolsa_activa, productoId: c.bolsa_producto_id ? String(c.bolsa_producto_id) : "", foto: c.bolsa_foto || "" },
     cintaVelocidad: Math.min(10, Math.max(1, Math.round(Number(c.cinta_velocidad) || 4))),

@@ -1727,6 +1727,8 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
   const [cupon, setCupon] = useState(null); // cupón aplicado { codigo, descuento }
   const [cuponMsg, setCuponMsg] = useState("");
   const [validandoCupon, setValidandoCupon] = useState(false);
+  const [cuando, setCuando] = useState("ahora"); // "ahora" | "reservar" (aplica a todo el pedido, solo retiro)
+  const [fechaRetiro, setFechaRetiro] = useState("");
 
   async function consultarCupon(codigo) {
     const { data, error: e } = await supabase.rpc("validar_cupon", { p_codigo: codigo, p_subtotal: total, p_telefono: telefono.trim() });
@@ -1809,9 +1811,33 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
   const descuentoCupon = usaEscalon ? 0 : descCuponBruto;
   const totalFinal = total - descuentoCupon - descuentoEscalon + costoFinal;
 
+  // Reserva para otra fecha: una sola fecha para todo el pedido (retiro en sucursal).
+  const res = config.reservas && config.reservas.activo ? config.reservas : null;
+  const reservaOn = !!res && entrega === "retiro";
+  const fechaFinal = reservaOn && cuando === "reservar" ? fechaRetiro : "";
+  const hoyAR = new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+  const gruposDias = useMemo(() => {
+    if (!res) return [];
+    const ocup = res.ocupados || {};
+    return (Array.isArray(res.rangos) ? res.rangos : [])
+      .map((r) => {
+        const dias = [];
+        const fin = new Date(r.hasta + "T12:00:00");
+        for (let d = new Date(r.desde + "T12:00:00"); d <= fin; d.setDate(d.getDate() + 1)) {
+          const iso = d.toLocaleDateString("en-CA");
+          if (iso < hoyAR) continue;
+          dias.push({ iso, completo: res.tope != null && Number(ocup[iso] || 0) >= Number(res.tope) });
+        }
+        return { desde: r.desde, hasta: r.hasta, dias };
+      })
+      .filter((g) => g.dias.length > 0);
+  }, [res, hoyAR]);
+  const largo = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+
   async function enviar() {
     if (enviando) return;
     setError("");
+    if (reservaOn && cuando === "reservar" && !fechaRetiro) return setError("Elegí para qué día querés retirarlo.");
     if (lineas.length === 0) return setError("Tu pedido está vacío.");
     if (!nombre.trim()) return setError("Escribí tu nombre.");
     if (telefono.replace(/\D/g, "").length < 8) return setError("Escribí tu número de WhatsApp para poder avisarte.");
@@ -1846,7 +1872,7 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
       return `• ${cant} — ${money(l.subtotal)}${contenido}`;
     });
 
-    let lineaEntrega = "Entrega: Retiro en sucursal";
+    let lineaEntrega = "Entrega: Retiro en sucursal" + (fechaFinal ? ` — RESERVADO para el ${largo(fechaFinal)}` : reservaOn ? " — retiro ahora" : "");
     if (entrega === "envio") {
       let costoTexto = "costo a coordinar con la cadetería";
       if (gratis) costoTexto = "envío gratis";
@@ -1874,6 +1900,7 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
           fuera_de_zona: !!(calculo && calculo.fuera),
           medio_pago: pago,
           notas: notas.trim(),
+          fecha_retiro: fechaFinal || null,
           total_productos: total,
           cupon: cupon && !usaEscalon ? cupon.codigo : null,
           items: lineas.map((l) => ({
@@ -1892,6 +1919,10 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
         setCuponMsg(String(errPedido.message).replace(/^.*cupon:\s*/i, "") || "El cupón ya no es válido.");
         setEnviando(false);
         return setError("El cupón no se pudo usar. Revisalo y volvé a enviar el pedido.");
+      }
+      if (errPedido && /fecha:/i.test(String(errPedido.message || errPedido))) {
+        setEnviando(false);
+        return setError(String(errPedido.message).replace(/^.*fecha:\s*/i, "") || "Esa fecha ya no está disponible. Elegí otra.");
       }
       if (!errPedido && data) {
         numeroPedido = typeof data === "object" ? data.id : data;
@@ -2088,6 +2119,53 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
                 {config.direccion && config.horario ? " · " : ""}
                 {config.horario}
               </p>
+            )}
+            {reservaOn && (
+              <div className="mb-4 rounded-2xl border border-[var(--borde)] bg-[var(--fondo-suave)] p-3">
+                <p className="text-sm font-semibold mb-2">¿Cuándo lo querés retirar?</p>
+                <div className="grid grid-cols-2 gap-2 mb-2">
+                  <Opcion activo={cuando === "ahora"} onClick={() => { setCuando("ahora"); setFechaRetiro(""); }}>
+                    Retiro ahora
+                  </Opcion>
+                  <Opcion activo={cuando === "reservar"} onClick={() => setCuando("reservar")}>
+                    Reservar para otra fecha
+                  </Opcion>
+                </div>
+                {cuando === "ahora" ? (
+                  <p className="text-xs text-[var(--tinta-suave)] leading-snug">Pasás a buscar tu pedido en cuanto te avisemos que está listo.</p>
+                ) : (
+                  <div>
+                    <p className="text-xs text-[var(--tinta-suave)] leading-snug mb-2">
+                      {res.texto || "Elegí el día en que querés pasar a buscarlo. Te lo dejamos preparado y reservado para esa fecha. La fecha vale para todo tu pedido."}
+                    </p>
+                    {gruposDias.length === 0 && <p className="text-xs text-red-600">Por ahora no hay fechas disponibles para reservar.</p>}
+                    {gruposDias.map((g) => (
+                      <div key={g.desde} className="mb-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--tinta-suave)] mb-1">
+                          Del {new Date(g.desde + "T12:00:00").toLocaleDateString("es-AR", { day: "numeric", month: "long" })} al {new Date(g.hasta + "T12:00:00").toLocaleDateString("es-AR", { day: "numeric", month: "long" })}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {g.dias.map((d) => (
+                            <button
+                              key={d.iso}
+                              disabled={d.completo}
+                              onClick={() => setFechaRetiro(d.iso)}
+                              className={`min-w-[3.6rem] h-12 px-2 rounded-xl border text-center leading-tight ${fechaRetiro === d.iso ? "bg-[var(--acento)] text-[var(--sobre-acento)] border-[var(--verde)] font-bold" : "bg-white border-[var(--borde)]"} ${d.completo ? "opacity-40 line-through" : ""}`}
+                            >
+                              <span className="block text-[10px] uppercase">{new Date(d.iso + "T12:00:00").toLocaleDateString("es-AR", { weekday: "short" }).replace(".", "")}</span>
+                              <span className="block text-sm font-semibold">{Number(d.iso.slice(8))}</span>
+                              {d.completo && <span className="block text-[9px] no-underline">completo</span>}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                    {fechaRetiro && (
+                      <p className="mt-2 text-sm font-semibold text-[var(--verde)]">Tu pedido queda reservado para el {largo(fechaRetiro)}.</p>
+                    )}
+                  </div>
+                )}
+              </div>
             )}
             {entrega === "envio" && (
               <div className="mb-3">
