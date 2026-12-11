@@ -2121,47 +2121,48 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
               </p>
             )}
             {reservaOn && (
-              <div className="mb-4 rounded-2xl border border-[var(--borde)] bg-[var(--fondo-suave)] p-3">
-                <p className="text-sm font-semibold mb-2">¿Cuándo lo querés retirar?</p>
-                <div className="grid grid-cols-2 gap-2 mb-2">
-                  <Opcion activo={cuando === "ahora"} onClick={() => { setCuando("ahora"); setFechaRetiro(""); }}>
-                    Retiro ahora
-                  </Opcion>
-                  <Opcion activo={cuando === "reservar"} onClick={() => setCuando("reservar")}>
-                    Reservar para otra fecha
-                  </Opcion>
-                </div>
-                {cuando === "ahora" ? (
-                  <p className="text-xs text-[var(--tinta-suave)] leading-snug">Pasás a buscar tu pedido en cuanto te avisemos que está listo.</p>
-                ) : (
-                  <div>
+              <div className="mb-4 mt-1 border-t border-[var(--borde)] pt-3">
+                <p className="text-sm font-semibold mb-2">Elegí cuándo querés retirar tu box</p>
+                {[["ahora", "Retiro ahora"], ["reservar", "Lo retiro otro día"]].map(([id, texto]) => (
+                  <label key={id} className="flex items-center gap-2 py-1.5 text-sm cursor-pointer">
+                    <input
+                      type="radio"
+                      name="cuando-retiro"
+                      checked={cuando === id}
+                      onChange={() => { setCuando(id); if (id === "ahora") setFechaRetiro(""); }}
+                      className="accent-[var(--verde)] w-4 h-4"
+                    />
+                    <span className={cuando === id ? "font-semibold" : "text-[var(--tinta-suave)]"}>{texto}</span>
+                  </label>
+                ))}
+                {cuando === "reservar" && (
+                  <div className="mt-2">
                     <p className="text-xs text-[var(--tinta-suave)] leading-snug mb-2">
-                      {res.texto || "Elegí el día en que querés pasar a buscarlo. Te lo dejamos preparado y reservado para esa fecha. La fecha vale para todo tu pedido."}
+                      {res.texto || "Elegí el día en que querés pasar a buscarlo. Te lo dejamos preparado y reservado para esa fecha."}
                     </p>
                     {gruposDias.length === 0 && <p className="text-xs text-red-600">Por ahora no hay fechas disponibles para reservar.</p>}
                     {gruposDias.map((g) => (
                       <div key={g.desde} className="mb-2">
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--tinta-suave)] mb-1">
+                        <p className="text-[11px] text-[var(--tinta-suave)] mb-1">
                           Del {new Date(g.desde + "T12:00:00").toLocaleDateString("es-AR", { day: "numeric", month: "long" })} al {new Date(g.hasta + "T12:00:00").toLocaleDateString("es-AR", { day: "numeric", month: "long" })}
                         </p>
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="flex flex-wrap gap-1">
                           {g.dias.map((d) => (
                             <button
                               key={d.iso}
                               disabled={d.completo}
                               onClick={() => setFechaRetiro(d.iso)}
-                              className={`min-w-[3.6rem] h-12 px-2 rounded-xl border text-center leading-tight ${fechaRetiro === d.iso ? "bg-[var(--acento)] text-[var(--sobre-acento)] border-[var(--verde)] font-bold" : "bg-white border-[var(--borde)]"} ${d.completo ? "opacity-40 line-through" : ""}`}
+                              className={`w-[3rem] h-11 rounded-lg border text-center leading-tight ${fechaRetiro === d.iso ? "border-[var(--verde)] bg-[var(--verde-claro)] text-[var(--verde)] font-bold border-2" : "border-[var(--borde)] bg-transparent"} ${d.completo ? "opacity-40 line-through" : ""}`}
                             >
-                              <span className="block text-[10px] uppercase">{new Date(d.iso + "T12:00:00").toLocaleDateString("es-AR", { weekday: "short" }).replace(".", "")}</span>
-                              <span className="block text-sm font-semibold">{Number(d.iso.slice(8))}</span>
-                              {d.completo && <span className="block text-[9px] no-underline">completo</span>}
+                              <span className="block text-[9px] uppercase text-[var(--tinta-suave)]">{new Date(d.iso + "T12:00:00").toLocaleDateString("es-AR", { weekday: "short" }).replace(".", "")}</span>
+                              <span className="block text-sm">{Number(d.iso.slice(8))}</span>
                             </button>
                           ))}
                         </div>
                       </div>
                     ))}
                     {fechaRetiro && (
-                      <p className="mt-2 text-sm font-semibold text-[var(--verde)]">Tu pedido queda reservado para el {largo(fechaRetiro)}.</p>
+                      <p className="mt-2 text-xs font-semibold text-[var(--verde)]">✓ Retiro reservado para el {largo(fechaRetiro)}</p>
                     )}
                   </div>
                 )}
