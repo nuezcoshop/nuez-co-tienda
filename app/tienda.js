@@ -1813,7 +1813,7 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
 
   // Reserva para otra fecha: una sola fecha para todo el pedido (retiro en sucursal).
   const res = config.reservas && config.reservas.activo ? config.reservas : null;
-  const hayBoxPersonalizado = lineas.some((l) => l.row.combo_personalizado);
+  const hayBoxPersonalizado = lineas.some((l) => l.row.es_combo || l.row.combo_personalizado);
   const reservaOn = !!res && entrega === "retiro" && hayBoxPersonalizado;
   const fechaFinal = reservaOn && cuando === "reservar" ? fechaRetiro : "";
   const hoyAR = new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
