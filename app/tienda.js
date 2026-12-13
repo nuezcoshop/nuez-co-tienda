@@ -1854,6 +1854,8 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
   const totalFinal = total - descuentoCupon - descuentoEscalon + costoFinal;
   const giftAplicado = gift ? Math.min(Number(gift.saldo) || 0, Math.max(totalFinal, 0)) : 0;
   const faltaPagar = Math.max(totalFinal - giftAplicado, 0);
+  const giftQueda = gift ? Math.max((Number(gift.saldo) || 0) - giftAplicado, 0) : 0;
+  const giftVence = gift && gift.vence ? new Date(gift.vence + "T12:00:00").toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" }) : "";
 
   async function aplicarGift() {
     const codigo = giftCodigo.replace(/\s+/g, "");
@@ -1865,7 +1867,7 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
       if (error || !data) setGiftMsg("No pudimos revisar la gift card. Probá de nuevo en un momento.");
       else if (!data.ok) setGiftMsg(data.motivo || "Gift card no válida.");
       else {
-        setGift({ codigo: data.codigo, saldo: Number(data.saldo) });
+        setGift({ codigo: data.codigo, saldo: Number(data.saldo), vence: data.vence_en || "" });
         setGiftCodigo("");
       }
     } catch (e) {
@@ -2371,7 +2373,10 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
             <div className="mt-3">
               {gift ? (
                 <div className="flex items-center justify-between rounded-xl bg-[var(--verde-claro)] px-4 py-3">
-                  <span className="text-sm font-semibold text-[var(--verde)]">🎁 Gift card ···{String(gift.codigo).slice(-4)} aplicada</span>
+                  <span className="text-sm font-semibold text-[var(--verde)]">
+                    🎁 Gift card ···{String(gift.codigo).slice(-4)} aplicada
+                    <span className="block text-xs font-normal text-[var(--tinta-suave)]">Saldo disponible: {money(gift.saldo)}{giftVence ? ` · válida hasta el ${giftVence}` : ""}</span>
+                  </span>
                   <button type="button" onClick={() => { setGift(null); setGiftMsg(""); }} className="text-sm text-[var(--tinta-suave)] underline">
                     Quitar
                   </button>
@@ -2446,10 +2451,15 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
                       <span className="text-sm text-[var(--tinta-suave)]">Gift card ···{String(gift.codigo).slice(-4)}</span>
                       <span className="font-bold text-[var(--verde)]">-{money(giftAplicado)}</span>
                     </div>
-                    <div className="flex items-center justify-between mb-3 rounded-xl bg-[var(--verde-claro)] px-4 py-2.5">
+                    <div className="flex items-center justify-between mb-2 rounded-xl bg-[var(--verde-claro)] px-4 py-2.5">
                       <span className="text-sm font-semibold">{faltaPagar > 0 ? "Te falta pagar" : "Tu gift card cubre todo"}</span>
                       <span className="text-xl font-extrabold text-[var(--verde)]">{faltaPagar > 0 ? money(faltaPagar) : money(0)}</span>
                     </div>
+                    <p className="text-sm text-[var(--tinta-suave)] mb-3 text-center">
+                      {giftQueda > 0
+                        ? `Después de este pedido te quedan ${money(giftQueda)} libres para gastar${giftVence ? ` hasta el ${giftVence}` : ""}.`
+                        : "Con este pedido usás todo el saldo de tu gift card."}
+                    </p>
                   </>
                 )}
               </>
