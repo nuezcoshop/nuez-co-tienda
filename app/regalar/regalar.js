@@ -16,6 +16,46 @@ function Etiqueta({ children, obligatorio }) {
   );
 }
 
+
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const BARRAS = [3,1,2,1,1,3,1,2,2,1,3,1,1,2,1,3,2,1,1,2,3,1,2,1,1,3,1,1,2,2,1,3,1,2,1,2,3,1,1,2];
+
+// Vista previa de cómo le llega la gift card a quien la recibe. Se arma sola mientras se completa el formulario.
+function VistaPrevia({ monto, para, de, mensaje, vence, logoMail }) {
+  const nombre = para.trim();
+  return (
+    <div className="rounded-3xl overflow-hidden border border-[var(--borde)] shadow-md bg-white" aria-label="Vista previa de la gift card">
+      <div className="px-5 py-4 text-center" style={{ background: "#7a4b32" }}>
+        <img src={logoMail} alt="Nuez Co" className="h-7 w-auto mx-auto" />
+        <p className="text-[10px] tracking-[0.25em] mt-1" style={{ color: "#f3e3c8" }}>TIENDA NATURAL</p>
+      </div>
+      <div className="p-4" style={{ background: "#fffdf2" }}>
+        <p className="text-center text-sm text-[var(--tinta-suave)] mb-3">
+          {nombre ? <>Hola <b className="text-[var(--verde)]">{nombre}</b>,</> : "Hola,"} {de.trim() ? <><b className="text-[var(--verde)]">{de.trim()}</b> te regaló una gift card</> : "alguien te regaló una gift card"}
+        </p>
+        <div className="rounded-2xl p-4 text-center" style={{ background: "#fefbe6", border: "2px solid #e0a62e" }}>
+          <p className="text-[10px] tracking-[0.25em] text-[var(--tinta-suave)]">GIFT CARD</p>
+          <p className="text-4xl font-extrabold text-[var(--verde)] my-1">{money(monto)}</p>
+          <div className="flex items-end justify-center gap-[2px] h-10 mt-2" aria-hidden="true">
+            {BARRAS.map((w, i) => (
+              <span key={i} style={{ width: w * 1.5 + "px", height: "100%", background: "#2b1d14" }} />
+            ))}
+          </div>
+          <p className="mt-2 text-xs font-mono tracking-widest rounded-lg px-2 py-1.5 inline-block" style={{ border: "1px dashed #b98a4a", color: "#7a4b32" }}>9•••• •••• ••••</p>
+          <p className="text-xs text-[var(--tinta-suave)] mt-2">Válida hasta el <b>{vence}</b></p>
+        </div>
+        {mensaje.trim() && (
+          <p className="mt-3 text-sm italic text-center text-[var(--tinta-suave)] break-words">“{mensaje.trim()}”{de.trim() ? <span className="not-italic font-semibold"> — {de.trim()}</span> : null}</p>
+        )}
+        <div className="mt-3 text-center">
+          <span className="inline-block px-5 h-10 leading-10 rounded-full text-sm font-bold text-white" style={{ background: "#7a4b32" }}>Usar mi gift card</span>
+        </div>
+        <p className="text-[10px] text-center text-[var(--tinta-suave)] mt-2">Se usa en el local y en la tienda online.</p>
+      </div>
+    </div>
+  );
+}
+
 export default function Regalar({ logo, nombre, inicial }) {
   const [cfg, setCfg] = useState(inicial || null); // { activo, min, max, paso, alias, titular, whatsapp }
   const [prueba, setPrueba] = useState(false);
@@ -141,6 +181,10 @@ export default function Regalar({ logo, nombre, inicial }) {
     );
   }
 
+  const base = entrega === "programar" && fecha ? new Date(fecha + "T12:00:00") : new Date(new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }) + "T12:00:00");
+  const venceD = new Date(base.getTime() + 30 * 86400000);
+  const vence = `${venceD.getDate()} de ${MESES[venceD.getMonth()]} de ${venceD.getFullYear()}`;
+  const previa = <VistaPrevia monto={monto} para={para} de={de} mensaje={mensaje} vence={vence} logoMail="https://nuezco.com.ar/logo-mail.png" />;
   const min = Number(cfg.min) || 20000;
   const max = Number(cfg.max) || 100000;
   const paso = Number(cfg.paso) || 5000;
@@ -148,7 +192,8 @@ export default function Regalar({ logo, nombre, inicial }) {
   return (
     <main className="min-h-screen" style={{ background: "var(--fondo, #fff)" }}>
       {encabezado}
-      <div className="max-w-md mx-auto px-5 py-6">
+      <div className="max-w-md lg:max-w-4xl mx-auto px-5 py-6 lg:grid lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-10">
+      <div>
         {!cfg.activo && <p className="mb-4 text-xs rounded-lg bg-amber-100 text-amber-900 px-3 py-2">Modo prueba: esta página todavía no es pública.</p>}
         <h1 className="text-2xl font-extrabold text-[var(--verde)] leading-tight">Regalá una gift card</h1>
         <p className="text-[var(--tinta-suave)] mt-2 mb-6">Elegí el monto y le llega por mail a quien quieras, el día que quieras. Se usa en el local y en la tienda online.</p>
@@ -158,6 +203,11 @@ export default function Regalar({ logo, nombre, inicial }) {
         <div className="flex justify-between text-xs text-[var(--tinta-suave)] mb-5">
           <span>{money(min)}</span>
           <span>{money(max)}</span>
+        </div>
+
+        <div className="lg:hidden mb-6">
+          <p className="text-xs font-semibold text-[var(--tinta-suave)] mb-2 text-center">Así le va a llegar 👇 (se arma mientras completás)</p>
+          {previa}
         </div>
 
         <div className="space-y-4">
@@ -230,6 +280,13 @@ export default function Regalar({ logo, nombre, inicial }) {
             </ul>
           </details>
         </div>
+      </div>
+      <aside className="hidden lg:block">
+        <div className="sticky top-6">
+          <p className="text-xs font-semibold text-[var(--tinta-suave)] mb-2 text-center">Así le va a llegar (se arma mientras completás)</p>
+          {previa}
+        </div>
+      </aside>
       </div>
     </main>
   );
