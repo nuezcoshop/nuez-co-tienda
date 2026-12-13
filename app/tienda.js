@@ -100,6 +100,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
   const [extras, setExtras] = useState([]);
   const [extrasCargados, setExtrasCargados] = useState(false);
   const [armador, setArmador] = useState(false);
+  const [giftAviso, setGiftAviso] = useState(""); // código de gift card que llegó por el link del mail
   const [armadorNuevo, setArmadorNuevo] = useState(false); // versión con vista previa de la bandeja (en prueba: ?armar=1&nuevo=1)
   const extrasRef = useRef([]);
   extrasRef.current = extras;
@@ -118,6 +119,11 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
       const sp = new URLSearchParams(window.location.search);
       if (sp.get("armar")) setArmador(true);
       if (sp.get("nuevo")) setArmadorNuevo(true);
+      const gc = String(sp.get("gift") || "").replace(/\D/g, "").slice(0, 20);
+      if (gc) {
+        window.sessionStorage.setItem("nuezco_gift", gc);
+        setGiftAviso(gc);
+      }
     } catch (e) {
       // sin boxes guardados
     }
@@ -714,6 +720,12 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
         )}
 
 
+        {esInicio && giftAviso && (
+          <div className="mt-4 rounded-2xl bg-[var(--verde-claro)] px-4 py-3 text-sm text-[var(--verde)] font-semibold text-center">
+            🎁 Tu gift card ···{giftAviso.slice(-4)} está lista. Armá tu pedido y la aplicás al finalizar (ya te dejamos el código cargado).
+          </div>
+        )}
+
         {esInicio && config.armador && !ocultos.includes("armar_box") && (
           <section className="mt-6 rev" data-bloque="armar_box">
             <div className="rounded-3xl border border-[var(--borde)] bg-[var(--fondo-suave)] px-4 py-3.5 text-center">
@@ -733,6 +745,19 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
               <button onClick={() => setArmador(true)} className="btn-tienda mt-3 h-11 px-7 rounded-full border-2 border-[var(--verde)] bg-[var(--acento)] text-[var(--sobre-acento)] font-semibold active:scale-[0.93] transition-transform">
                 {(config.armadorTextos && config.armadorTextos.boton) || "Armar mi box"} →
               </button>
+            </div>
+          </section>
+        )}
+
+        {esInicio && config.giftActivo && (
+          <section className="mt-6 rev" data-bloque="gift_card">
+            <div className="rounded-3xl border border-[var(--borde)] bg-[var(--fondo-suave)] px-4 py-3.5 text-center">
+              <div className="text-3xl" aria-hidden="true">🎁</div>
+              <h2 className="esc-tl text-lg font-bold text-[var(--verde)] mt-1">Regalá una gift card</h2>
+              <p className="text-sm text-[var(--tinta-suave)] leading-snug mt-1 max-w-xs mx-auto">Elegí el monto y le llega por mail a quien quieras, el día que quieras.</p>
+              <a href="/regalar" className="btn-tienda inline-block mt-3 leading-[2.75rem] h-11 px-7 rounded-full border-2 border-[var(--verde)] bg-[var(--acento)] text-[var(--sobre-acento)] font-semibold">
+                Regalar una gift card →
+              </a>
             </div>
           </section>
         )}
@@ -1727,8 +1752,20 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
   const [cupon, setCupon] = useState(null); // cupón aplicado { codigo, descuento }
   const [cuponMsg, setCuponMsg] = useState("");
   const [validandoCupon, setValidandoCupon] = useState(false);
-  const [giftAbierta, setGiftAbierta] = useState(false);
-  const [giftCodigo, setGiftCodigo] = useState("");
+  const [giftAbierta, setGiftAbierta] = useState(() => {
+    try {
+      return typeof window !== "undefined" && !!(new URLSearchParams(window.location.search).get("gift") || window.sessionStorage.getItem("nuezco_gift"));
+    } catch (e) {
+      return false;
+    }
+  });
+  const [giftCodigo, setGiftCodigo] = useState(() => {
+    try {
+      return (typeof window !== "undefined" && (new URLSearchParams(window.location.search).get("gift") || window.sessionStorage.getItem("nuezco_gift"))) || "";
+    } catch (e) {
+      return "";
+    }
+  });
   const [gift, setGift] = useState(null); // { codigo, saldo } gift card aplicada
   const [giftMsg, setGiftMsg] = useState("");
   const [validandoGift, setValidandoGift] = useState(false);
