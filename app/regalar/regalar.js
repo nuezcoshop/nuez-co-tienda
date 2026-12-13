@@ -16,10 +16,10 @@ function Etiqueta({ children, obligatorio }) {
   );
 }
 
-export default function Regalar({ logo, nombre }) {
-  const [cfg, setCfg] = useState(null); // { activo, min, max, paso, alias, titular, whatsapp }
+export default function Regalar({ logo, nombre, inicial }) {
+  const [cfg, setCfg] = useState(inicial || null); // { activo, min, max, paso, alias, titular, whatsapp }
   const [prueba, setPrueba] = useState(false);
-  const [monto, setMonto] = useState(20000);
+  const [monto, setMonto] = useState(inicial && Number(inicial.min) ? Number(inicial.min) : 20000);
   const [para, setPara] = useState("");
   const [paraMail, setParaMail] = useState("");
   const [de, setDe] = useState("");
@@ -42,7 +42,7 @@ export default function Regalar({ logo, nombre }) {
         const { data } = await supabase.rpc("gift_card_tienda_config");
         if (data) {
           setCfg(data);
-          setMonto(Number(data.min) || 20000);
+          if (!inicial) setMonto(Number(data.min) || 20000);
         } else setCfg({ activo: false });
       } catch (e) {
         setCfg({ activo: false });

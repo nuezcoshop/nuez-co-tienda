@@ -8,9 +8,14 @@ export const metadata = { title: "Regalá una gift card | Nuez Co", description:
 
 export default async function Page() {
   let c = {};
+  let inicial = null;
   try {
-    const { data } = await supabase.from("tienda_config").select("*").eq("id", 1).maybeSingle();
-    c = data || {};
+    const [cf, g] = await Promise.all([
+      supabase.from("tienda_config").select("*").eq("id", 1).maybeSingle(),
+      supabase.rpc("gift_card_tienda_config"),
+    ]);
+    c = cf.data || {};
+    inicial = g && g.data ? g.data : null;
   } catch (e) {
     c = {};
   }
@@ -28,7 +33,7 @@ export default async function Page() {
       )}
       {tipo.css && <style id="nz-tipo-css">{tipo.css}</style>}
       {esHex(c.color_fondo) && <style>{`html,body{background:${c.color_fondo}}`}</style>}
-      <Regalar logo={c.logo_url || ""} nombre={c.nombre || "Nuez Co"} />
+      <Regalar inicial={inicial} logo={c.logo_url || ""} nombre={c.nombre || "Nuez Co"} />
     </div>
   );
 }
