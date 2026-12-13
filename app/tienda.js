@@ -1727,6 +1727,11 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
   const [cupon, setCupon] = useState(null); // cupón aplicado { codigo, descuento }
   const [cuponMsg, setCuponMsg] = useState("");
   const [validandoCupon, setValidandoCupon] = useState(false);
+  const [giftAbierta, setGiftAbierta] = useState(false);
+  const [giftCodigo, setGiftCodigo] = useState("");
+  const [gift, setGift] = useState(null); // { codigo, saldo } gift card aplicada
+  const [giftMsg, setGiftMsg] = useState("");
+  const [validandoGift, setValidandoGift] = useState(false);
   const [cuando, setCuando] = useState("ahora"); // "ahora" | "reservar" (aplica a todo el pedido, solo retiro)
   const [fechaRetiro, setFechaRetiro] = useState("");
 
@@ -1810,6 +1815,27 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
   const descuentoEscalon = usaEscalon ? esc.descuento : 0;
   const descuentoCupon = usaEscalon ? 0 : descCuponBruto;
   const totalFinal = total - descuentoCupon - descuentoEscalon + costoFinal;
+  const giftAplicado = gift ? Math.min(Number(gift.saldo) || 0, Math.max(totalFinal, 0)) : 0;
+  const faltaPagar = Math.max(totalFinal - giftAplicado, 0);
+
+  async function aplicarGift() {
+    const codigo = giftCodigo.replace(/\s+/g, "");
+    if (!codigo) return;
+    setGiftMsg("");
+    setValidandoGift(true);
+    try {
+      const { data, error } = await supabase.rpc("gift_card_consultar_publica", { p_codigo: codigo });
+      if (error || !data) setGiftMsg("No pudimos revisar la gift card. Probá de nuevo en un momento.");
+      else if (!data.ok) setGiftMsg(data.motivo || "Gift card no válida.");
+      else {
+        setGift({ codigo: data.codigo, saldo: Number(data.saldo) });
+        setGiftCodigo("");
+      }
+    } catch (e) {
+      setGiftMsg("No pudimos revisar la gift card. Probá de nuevo en un momento.");
+    }
+    setValidandoGift(false);
+  }
 
   // Reserva para otra fecha: una sola fecha para todo el pedido (retiro en sucursal).
   const res = config.reservas && config.reservas.activo ? config.reservas : null;
@@ -1916,6 +1942,7 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
           medio_pago: pago,
           notas: notas.trim(),
           fecha_retiro: fechaFinal || null,
+          gift_card: gift ? gift.codigo : null,
           total_productos: total,
           cupon: cupon && !usaEscalon ? cupon.codigo : null,
           items: lineas.map((l) => ({
@@ -1934,6 +1961,11 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
         setCuponMsg(String(errPedido.message).replace(/^.*cupon:\s*/i, "") || "El cupón ya no es válido.");
         setEnviando(false);
         return setError("El cupón no se pudo usar. Revisalo y volvé a enviar el pedido.");
+      }
+      if (errPedido && /gift:/i.test(String(errPedido.message || errPedido))) {
+        setGift(null);
+        setEnviando(false);
+        return setError("La gift card ya no está disponible (se usó o venció). Sacala del pedido o probá con otra.");
       }
       if (errPedido && /fecha:/i.test(String(errPedido.message || errPedido))) {
         setEnviando(false);
@@ -1958,7 +1990,9 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
       cupon && !usaEscalon ? `Cupón ${cupon.codigo}: -${money(descuentoCupon)}` : null,
       descuentoEscalon > 0 ? `Descuento por monto de compra: -${money(descuentoEscalon)}` : null,
       lineaEntrega,
-      costoFinal > 0 || cupon || descuentoEscalon > 0 ? `Total a pagar: ${money(totalFinal)}` : null,
+      costoFinal > 0 || cupon || descuentoEscalon > 0 || gift ? `Total a pagar: ${money(totalFinal)}` : null,
+      gift ? `Gift card ···${String(gift.codigo).slice(-4)}: -${money(giftAplicado)}` : null,
+      gift ? (faltaPagar > 0 ? `Me falta pagar: ${money(faltaPagar)}` : "Mi gift card cubre todo el pedido") : null,
       `Medio de pago: ${pago}`,
       `Nombre: ${nombre.trim()}`,
       `Teléfono: ${telefono.trim()}`,
@@ -2297,6 +2331,42 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
               {cupon && <p className="text-xs text-[var(--tinta-suave)] mt-1">El cupón se valida otra vez al enviar el pedido.</p>}
             </div>
 
+            <div className="mt-3">
+              {gift ? (
+                <div className="flex items-center justify-between rounded-xl bg-[var(--verde-claro)] px-4 py-3">
+                  <span className="text-sm font-semibold text-[var(--verde)]">🎁 Gift card ···{String(gift.codigo).slice(-4)} aplicada</span>
+                  <button type="button" onClick={() => { setGift(null); setGiftMsg(""); }} className="text-sm text-[var(--tinta-suave)] underline">
+                    Quitar
+                  </button>
+                </div>
+              ) : !giftAbierta ? (
+                <button type="button" onClick={() => setGiftAbierta(true)} className="text-sm font-semibold text-[var(--verde)] underline">
+                  Tengo una gift card
+                </button>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    value={giftCodigo}
+                    onChange={(e) => setGiftCodigo(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && aplicarGift()}
+                    placeholder="Código de la gift card"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    className="flex-1 min-w-0 h-12 px-4 rounded-xl border border-[var(--borde)] bg-white outline-none focus:border-[var(--verde)] text-base"
+                  />
+                  <button
+                    type="button"
+                    onClick={aplicarGift}
+                    disabled={validandoGift || !giftCodigo.trim()}
+                    className="btn-tienda h-12 px-5 rounded-xl bg-[var(--acento)] text-[var(--sobre-acento)] font-bold disabled:opacity-50"
+                  >
+                    {validandoGift ? "..." : "Aplicar"}
+                  </button>
+                </div>
+              )}
+              {giftMsg && <p className="text-sm text-red-700 mt-1">{giftMsg}</p>}
+            </div>
+
             {ahorroCombos > 0 && (
               <p className="mt-4 -mb-1 text-sm font-semibold text-[var(--verde)]">¡Te ahorraste {money(ahorroCombos)} con los combos!</p>
             )}
@@ -2321,7 +2391,7 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
                 <span className="font-bold text-[var(--verde)]">-{money(descuentoEscalon)}</span>
               </div>
             )}
-            {(costoFinal > 0 || cupon || descuentoEscalon > 0) && (
+            {(costoFinal > 0 || cupon || descuentoEscalon > 0 || gift) && (
               <>
                 {costoFinal > 0 && (
                   <div className="flex items-center justify-between mb-1">
@@ -2333,6 +2403,18 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
                   <span className="text-sm font-semibold">Total a pagar</span>
                   <span className="text-xl font-extrabold text-[var(--verde)]">{money(totalFinal)}</span>
                 </div>
+                {gift && (
+                  <>
+                    <div className="flex items-center justify-between mb-1 -mt-1">
+                      <span className="text-sm text-[var(--tinta-suave)]">Gift card ···{String(gift.codigo).slice(-4)}</span>
+                      <span className="font-bold text-[var(--verde)]">-{money(giftAplicado)}</span>
+                    </div>
+                    <div className="flex items-center justify-between mb-3 rounded-xl bg-[var(--verde-claro)] px-4 py-2.5">
+                      <span className="text-sm font-semibold">{faltaPagar > 0 ? "Te falta pagar" : "Tu gift card cubre todo"}</span>
+                      <span className="text-xl font-extrabold text-[var(--verde)]">{faltaPagar > 0 ? money(faltaPagar) : money(0)}</span>
+                    </div>
+                  </>
+                )}
               </>
             )}
             {mapaAbierto && (
