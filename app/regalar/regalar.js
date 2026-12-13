@@ -26,8 +26,7 @@ function VistaPrevia({ monto, para, de, mensaje, vence, logoMail }) {
   return (
     <div className="rounded-3xl overflow-hidden border border-[var(--borde)] shadow-md bg-white" aria-label="Vista previa de la gift card">
       <div className="px-5 py-4 text-center" style={{ background: "#7a4b32" }}>
-        <img src={logoMail} alt="Nuez Co" className="h-7 w-auto mx-auto" />
-        <p className="text-[10px] tracking-[0.25em] mt-1" style={{ color: "#f3e3c8" }}>TIENDA NATURAL</p>
+        <img src={logoMail} alt="Nuez Co" className="h-14 w-auto mx-auto" />
       </div>
       <div className="p-4" style={{ background: "#fffdf2" }}>
         <p className="text-center text-sm text-[var(--tinta-suave)] mb-3">
@@ -206,7 +205,8 @@ export default function Regalar({ logo, nombre, inicial }) {
         </div>
 
         <div className="lg:hidden mb-6">
-          <p className="text-xs font-semibold text-[var(--tinta-suave)] mb-2 text-center">Así le va a llegar 👇 (se arma mientras completás)</p>
+          <p className="text-base font-bold text-[var(--verde)] text-center">Tu gift card lista para regalar</p>
+          <p className="text-[11px] text-[var(--tinta-suave)] mb-2 text-center">La vista previa se actualiza mientras completás los datos.</p>
           {previa}
         </div>
 
@@ -283,7 +283,8 @@ export default function Regalar({ logo, nombre, inicial }) {
       </div>
       <aside className="hidden lg:block">
         <div className="sticky top-6">
-          <p className="text-xs font-semibold text-[var(--tinta-suave)] mb-2 text-center">Así le va a llegar (se arma mientras completás)</p>
+          <p className="text-base font-bold text-[var(--verde)] text-center">Tu gift card lista para regalar</p>
+          <p className="text-[11px] text-[var(--tinta-suave)] mb-2 text-center">La vista previa se actualiza mientras completás los datos.</p>
           {previa}
         </div>
       </aside>
