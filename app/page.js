@@ -50,6 +50,12 @@ export default async function Page() {
     armador: !!(arm && arm.data && arm.data.activo && arm.data.disponible),
     reservas: res && res.data && res.data.activo ? res.data : { activo: false },
     giftActivo: !!(gift && gift.data && gift.data.activo),
+    giftTextos: {
+      titulo: c.gift_titulo || "Regalá una gift card",
+      texto: c.gift_texto || "Elegí el monto y le llega por mail a quien quieras, el día que quieras.",
+      boton: c.gift_boton || "Regalar una gift card",
+      menu: c.gift_menu || "Gift card regalo",
+    },
     armadorTextos: { titulo: c.armador_titulo || "", texto: c.armador_texto || "", boton: c.armador_boton || "" },
     bolsa: { activa: !!c.bolsa_activa, productoId: c.bolsa_producto_id ? String(c.bolsa_producto_id) : "", foto: c.bolsa_foto || "" },
     cintaVelocidad: Math.min(10, Math.max(1, Math.round(Number(c.cinta_velocidad) || 4))),

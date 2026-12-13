@@ -564,6 +564,24 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
         {esInicio && config.nosotros && config.nosotros.activo && (config.nosotros.texto || config.nosotros.foto || config.nosotros.subtitulo) && (
           <Nosotros datos={config.nosotros} />
         )}
+        {esInicio && config.giftActivo && (
+          <section className="mt-6 rev" data-bloque="gift_card">
+            <div className="rounded-3xl border border-[var(--borde)] bg-[var(--fondo-suave)] px-4 py-4 text-center">
+              <svg className="mx-auto text-[var(--verde)]" width="46" height="32" viewBox="0 0 46 32" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="2" y="5" width="42" height="24" rx="4" />
+                <line x1="2" y1="13" x2="44" y2="13" />
+                <line x1="23" y1="5" x2="23" y2="29" />
+                <path d="M23 5c-2-4-8-4-8-1s5 1 8 1Z" />
+                <path d="M23 5c2-4 8-4 8-1s-5 1-8 1Z" />
+              </svg>
+              <h2 className="esc-tl text-lg font-bold text-[var(--verde)] mt-2">{config.giftTextos.titulo}</h2>
+              <p className="text-sm text-[var(--tinta-suave)] leading-snug mt-1 max-w-xs mx-auto">{config.giftTextos.texto}</p>
+              <a href="/regalar" className="btn-tienda inline-block mt-3 leading-[2.75rem] h-11 px-7 rounded-full border-2 border-[var(--verde)] bg-[var(--acento)] text-[var(--sobre-acento)] font-semibold">
+                {config.giftTextos.boton} →
+              </a>
+            </div>
+          </section>
+        )}
       </>
     ),
     visitanos: (
@@ -749,19 +767,6 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
           </section>
         )}
 
-        {esInicio && config.giftActivo && (
-          <section className="mt-6 rev" data-bloque="gift_card">
-            <div className="rounded-3xl border border-[var(--borde)] bg-[var(--fondo-suave)] px-4 py-3.5 text-center">
-              <div className="text-3xl" aria-hidden="true">🎁</div>
-              <h2 className="esc-tl text-lg font-bold text-[var(--verde)] mt-1">Regalá una gift card</h2>
-              <p className="text-sm text-[var(--tinta-suave)] leading-snug mt-1 max-w-xs mx-auto">Elegí el monto y le llega por mail a quien quieras, el día que quieras.</p>
-              <a href="/regalar" className="btn-tienda inline-block mt-3 leading-[2.75rem] h-11 px-7 rounded-full border-2 border-[var(--verde)] bg-[var(--acento)] text-[var(--sobre-acento)] font-semibold">
-                Regalar una gift card →
-              </a>
-            </div>
-          </section>
-        )}
-
         {ordenInicio.filter((b) => !ocultos.includes(b)).map((b) => (
           <div key={b} data-bloque={b}>{bloquesInicio[b]}</div>
         ))}
@@ -860,6 +865,11 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
             <button onClick={irATienda} className="text-left text-lg font-semibold py-4 linea-menu text-[var(--verde)]">
               Productos
             </button>
+            {config.giftActivo && (
+              <a href="/regalar" onClick={() => setMenuAbierto(false)} className="text-lg font-semibold py-4 linea-menu text-[var(--verde)]">
+                {config.giftTextos.menu}
+              </a>
+            )}
             {enlaceContacto ? (
               <a href={enlaceContacto} target="_blank" rel="noopener noreferrer" onClick={() => setMenuAbierto(false)} className="text-lg font-semibold py-4 linea-menu text-[var(--verde)]">
                 Contactanos por WhatsApp
