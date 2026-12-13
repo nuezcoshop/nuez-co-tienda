@@ -564,6 +564,10 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
         {esInicio && config.nosotros && config.nosotros.activo && (config.nosotros.texto || config.nosotros.foto || config.nosotros.subtitulo) && (
           <Nosotros datos={config.nosotros} />
         )}
+      </>
+    ),
+    visitanos: (
+      <>
         {esInicio && config.giftActivo && (
           <section className="mt-6 rev" data-bloque="gift_card">
             <div className="rounded-3xl border border-[var(--borde)] bg-[var(--fondo-suave)] px-4 py-4 text-center">
@@ -582,10 +586,6 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
             </div>
           </section>
         )}
-      </>
-    ),
-    visitanos: (
-      <>
         {esInicio && (config.direccion || enlaceUbicacion || enlaceContacto || enlaceInstagram) && (
           <section className="mt-10 text-center text-[var(--verde)] rev">
             <h2 className="esc-tl text-xl font-extrabold"><Escalera texto="Visitá nuestra tienda" /></h2>
