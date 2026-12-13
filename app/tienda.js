@@ -552,6 +552,24 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
             </button>
           </div>
         )}
+        {esInicio && config.giftActivo && (
+          <section className="mt-6 rev" data-bloque="gift_card">
+            <div className="rounded-3xl border border-[var(--borde)] bg-[var(--fondo-suave)] px-4 py-4 text-center">
+              <svg className="mx-auto text-[var(--verde)]" width="56" height="38" viewBox="0 0 56 38" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="2" y="5" width="52" height="30" rx="5" />
+                <line x1="2" y1="20" x2="54" y2="20" />
+                <line x1="36" y1="5" x2="36" y2="35" />
+                <path d="M36 20c-3-6-11-6-10-2s7 3 10 2Z" fill="currentColor" />
+                <path d="M36 20c3-6 11-6 10-2s-7 3-10 2Z" fill="currentColor" />
+              </svg>
+              <h2 className="esc-tl text-lg font-bold text-[var(--verde)] mt-2">{config.giftTextos.titulo}</h2>
+              <p className="text-sm text-[var(--tinta-suave)] leading-snug mt-1 max-w-xs mx-auto">{config.giftTextos.texto}</p>
+              <a href="/regalar" className="btn-tienda inline-block mt-3 leading-[2.75rem] h-11 px-7 rounded-full border-2 border-[var(--verde)] bg-[var(--acento)] text-[var(--sobre-acento)] font-semibold">
+                {config.giftTextos.boton} →
+              </a>
+            </div>
+          </section>
+        )}
       </>
     ),
     banners: (
@@ -568,24 +586,6 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
     ),
     visitanos: (
       <>
-        {esInicio && config.giftActivo && (
-          <section className="mt-6 rev" data-bloque="gift_card">
-            <div className="rounded-3xl border border-[var(--borde)] bg-[var(--fondo-suave)] px-4 py-4 text-center">
-              <svg className="mx-auto text-[var(--verde)]" width="46" height="32" viewBox="0 0 46 32" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="2" y="5" width="42" height="24" rx="4" />
-                <line x1="2" y1="13" x2="44" y2="13" />
-                <line x1="23" y1="5" x2="23" y2="29" />
-                <path d="M23 5c-2-4-8-4-8-1s5 1 8 1Z" />
-                <path d="M23 5c2-4 8-4 8-1s-5 1-8 1Z" />
-              </svg>
-              <h2 className="esc-tl text-lg font-bold text-[var(--verde)] mt-2">{config.giftTextos.titulo}</h2>
-              <p className="text-sm text-[var(--tinta-suave)] leading-snug mt-1 max-w-xs mx-auto">{config.giftTextos.texto}</p>
-              <a href="/regalar" className="btn-tienda inline-block mt-3 leading-[2.75rem] h-11 px-7 rounded-full border-2 border-[var(--verde)] bg-[var(--acento)] text-[var(--sobre-acento)] font-semibold">
-                {config.giftTextos.boton} →
-              </a>
-            </div>
-          </section>
-        )}
         {esInicio && (config.direccion || enlaceUbicacion || enlaceContacto || enlaceInstagram) && (
           <section className="mt-10 text-center text-[var(--verde)] rev">
             <h2 className="esc-tl text-xl font-extrabold"><Escalera texto="Visitá nuestra tienda" /></h2>
