@@ -156,6 +156,14 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
   const [precioDesde, setPrecioDesde] = useState("");
   const [precioHasta, setPrecioHasta] = useState("");
   const [panel, setPanel] = useState(""); // "" | "orden" | "filtrar"
+  const [seccion, setSeccion] = useState(""); // sección abierta dentro de Filtrar: categoria | caract | precio
+  // Con un panel abierto, la página de atrás no se mueve (evita que el scroll "se escape" al llegar al final).
+  useEffect(() => {
+    if (!panel) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [panel]);
   const [carritoAbierto, setCarritoAbierto] = useState(false);
   const [detalle, setDetalle] = useState(null); // producto abierto
   const [aviso, setAviso] = useState("");
@@ -876,7 +884,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
       {panel && !esInicio && (
         <div className="fixed inset-0 z-[55]" onClick={() => setPanel("")}>
           <div className="absolute inset-0 bg-black/40 fundir" />
-          <div className="absolute left-0 right-0 bottom-0 mx-auto max-w-lg max-h-[85vh] overflow-y-auto rounded-t-3xl bg-[var(--fondo)] shadow-xl p-5 pb-6" style={{ animation: "subir 0.28s cubic-bezier(0.2,0.7,0.2,1) both" }} onClick={(e) => e.stopPropagation()}>
+          <div className="absolute left-0 right-0 bottom-0 mx-auto max-w-lg max-h-[85vh] overflow-y-auto overscroll-contain rounded-t-3xl bg-[var(--fondo)] shadow-xl p-5 pb-6" style={{ animation: "subir 0.28s cubic-bezier(0.2,0.7,0.2,1) both" }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-lg font-extrabold text-[var(--verde)]">{panel === "orden" ? "Ordenar por" : "Filtrar"}</h2>
               <button onClick={() => setPanel("")} className="w-10 h-10 rounded-full text-lg text-[var(--verde)]" aria-label="Cerrar">✕</button>
@@ -893,43 +901,68 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
             )}
             {panel === "filtrar" && (
               <div className="text-[var(--verde)]">
-                <p className="text-xs font-bold tracking-wide opacity-70 mb-1">CATEGORÍA</p>
-                <div className="mb-4">
-                  {[TODOS, ...categorias].map((c) => {
-                    const act = c === TODOS ? !categoria || categoria === TODOS : categoria === c;
-                    return (
-                      <button key={c} onClick={() => setCategoria(c)} className="w-full text-left flex items-center justify-between py-2.5 font-semibold">
-                        <span>{c === TODOS ? "Todas" : c}</span>
-                        <span className={`w-5 h-5 rounded-full border-2 border-[var(--verde)] ${act ? "bg-[var(--acento)]" : ""}`} />
-                      </button>
-                    );
-                  })}
-                </div>
-                {condicionesDisponibles.length > 0 && (
-                  <>
-                    <p className="text-xs font-bold tracking-wide opacity-70 mb-1">CARACTERÍSTICAS</p>
-                    <div className="mb-4">
-                      {condicionesDisponibles.map((c) => {
-                        const act = condicionesSel.includes(c.id);
-                        return (
-                          <button key={c.id} onClick={() => setCondicionesSel((prev) => (prev.includes(c.id) ? prev.filter((x) => x !== c.id) : [...prev, c.id]))} className="w-full text-left flex items-center justify-between py-2.5 font-semibold" aria-pressed={act}>
-                            <span>{c.nombre}</span>
-                            <span className={`w-5 h-5 rounded-md border-2 border-[var(--verde)] ${act ? "bg-[var(--acento)]" : ""}`} />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </>
-                )}
-                <button onClick={() => setSoloStock((v) => !v)} className="w-full text-left flex items-center justify-between py-2.5 font-semibold mb-3" aria-pressed={soloStock}>
-                  <span>Solo con stock</span>
-                  <span className={`w-5 h-5 rounded-md border-2 border-[var(--verde)] ${soloStock ? "bg-[var(--acento)]" : ""}`} />
-                </button>
-                <p className="text-xs font-bold tracking-wide opacity-70 mb-1">PRECIO</p>
-                <div className="flex gap-2 mb-5">
-                  <input value={precioDesde} onChange={(e) => setPrecioDesde(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Desde $" className="w-1/2 h-11 px-4 rounded-full border-2 border-[var(--verde)] bg-transparent outline-none text-base" />
-                  <input value={precioHasta} onChange={(e) => setPrecioHasta(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Hasta $" className="w-1/2 h-11 px-4 rounded-full border-2 border-[var(--verde)] bg-transparent outline-none text-base" />
-                </div>
+                {(() => {
+                  const cab = (id, titulo, resumen) => (
+                    <button onClick={() => setSeccion((v) => (v === id ? "" : id))} className="w-full flex items-center justify-between py-3.5 text-left" aria-expanded={seccion === id}>
+                      <span className="text-sm font-extrabold tracking-wide">{titulo}{resumen ? <span className="font-semibold opacity-70 normal-case tracking-normal"> · {resumen}</span> : null}</span>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: seccion === id ? "rotate(180deg)" : "none", transition: "transform .2s" }}><path d="m6 9 6 6 6-6" /></svg>
+                    </button>
+                  );
+                  const nombresCond = condicionesDisponibles.filter((c) => condicionesSel.includes(c.id)).map((c) => c.nombre).join(", ");
+                  return (
+                    <>
+                      <div className="border-b border-[var(--borde)]">
+                        {cab("categoria", "CATEGORÍA", categoria && categoria !== TODOS ? categoria : "")}
+                        {seccion === "categoria" && (
+                          <div className="pb-2">
+                            {[TODOS, ...categorias].map((c) => {
+                              const act = c === TODOS ? !categoria || categoria === TODOS : categoria === c;
+                              return (
+                                <button key={c} onClick={() => setCategoria(c)} className="w-full text-left flex items-center justify-between py-2.5 font-semibold">
+                                  <span>{c === TODOS ? "Todas" : c}</span>
+                                  <span className={`w-5 h-5 rounded-full border-2 border-[var(--verde)] ${act ? "bg-[var(--acento)]" : ""}`} />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                      {condicionesDisponibles.length > 0 && (
+                        <div className="border-b border-[var(--borde)]">
+                          {cab("caract", "CARACTERÍSTICAS", nombresCond)}
+                          {seccion === "caract" && (
+                            <div className="pb-2">
+                              {condicionesDisponibles.map((c) => {
+                                const act = condicionesSel.includes(c.id);
+                                return (
+                                  <button key={c.id} onClick={() => setCondicionesSel((prev) => (prev.includes(c.id) ? prev.filter((x) => x !== c.id) : [...prev, c.id]))} className="w-full text-left flex items-center justify-between py-2.5 font-semibold" aria-pressed={act}>
+                                    <span>{c.nombre}</span>
+                                    <span className={`w-5 h-5 rounded-md border-2 border-[var(--verde)] ${act ? "bg-[var(--acento)]" : ""}`} />
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      <div className="border-b border-[var(--borde)]">
+                        <button onClick={() => setSoloStock((v) => !v)} className="w-full flex items-center justify-between py-3.5 text-left" aria-pressed={soloStock}>
+                          <span className="text-sm font-extrabold tracking-wide">SOLO CON STOCK</span>
+                          <span className={`w-5 h-5 rounded-md border-2 border-[var(--verde)] ${soloStock ? "bg-[var(--acento)]" : ""}`} />
+                        </button>
+                      </div>
+                      <div className="border-b border-[var(--borde)] mb-5">
+                        {cab("precio", "PRECIO", pDesde > 0 || pHasta > 0 ? `${pDesde > 0 ? "desde " + money(pDesde) : ""}${pDesde > 0 && pHasta > 0 ? " " : ""}${pHasta > 0 ? "hasta " + money(pHasta) : ""}` : "")}
+                        {seccion === "precio" && (
+                          <div className="flex gap-2 pb-3">
+                            <input value={precioDesde} onChange={(e) => setPrecioDesde(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Desde $" className="w-1/2 h-11 px-4 rounded-full border-2 border-[var(--verde)] bg-transparent outline-none text-base" />
+                            <input value={precioHasta} onChange={(e) => setPrecioHasta(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Hasta $" className="w-1/2 h-11 px-4 rounded-full border-2 border-[var(--verde)] bg-transparent outline-none text-base" />
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  );
+                })()}
                 <div className="flex gap-2">
                   <button onClick={() => { setCondicionesSel([]); setSoloStock(false); setPrecioDesde(""); setPrecioHasta(""); setCategoria(TODOS); }} className="flex-1 h-12 rounded-full border-2 border-[var(--verde)] font-bold">Limpiar</button>
                   <button onClick={() => setPanel("")} className="btn-tienda flex-[2] h-12 rounded-full border-2 border-[var(--verde)] bg-[var(--acento)] text-[var(--sobre-acento)] font-bold">Ver {visibles.length} {visibles.length === 1 ? "producto" : "productos"}</button>
