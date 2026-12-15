@@ -569,7 +569,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
             <div className="flex items-center justify-between gap-3 mb-3">
               <h2 className="esc-tl text-lg font-bold text-[var(--verde)]"><Escalera texto={config.destacadosTitulo} /></h2>
               <button onClick={irATienda} className="btn-tienda shrink-0 h-9 px-4 rounded-full border-2 border-[var(--verde)] bg-[var(--acento)] text-[var(--sobre-acento)] text-sm font-semibold active:scale-[0.93] transition-transform">
-                Ir a la tienda →
+                Ir a la tienda
               </button>
             </div>
             <CarruselFavoritos items={productosDestacados} carrito={carrito} abrir={(item) => setDetalle(item)} />
@@ -578,7 +578,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
         {esInicio && productosDestacados.length === 0 && (
           <div className="mt-6 text-center">
             <button onClick={irATienda} className="btn-tienda h-12 px-8 rounded-full border-2 border-[var(--verde)] bg-[var(--acento)] text-[var(--sobre-acento)] font-semibold">
-              Ir a la tienda →
+              Ir a la tienda
             </button>
           </div>
         )}
@@ -740,7 +740,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
       {esInicio && (
         <div className="px-4 mt-3 text-center">
           <button onClick={irATienda} className="btn-tienda w-full max-w-sm h-12 rounded-full border-2 border-[var(--verde)] bg-[var(--acento)] text-[var(--sobre-acento)] font-bold text-base active:scale-[0.97] transition-transform">
-            Ir a la tienda →
+            Ir a la tienda
           </button>
         </div>
       )}
@@ -793,7 +793,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
                 {(config.armadorTextos && config.armadorTextos.texto) || "Elegí vos qué lleva cada espacio de la bandeja. Ideal para regalar o para darte un gusto."}
               </p>
               <button onClick={() => setArmador(true)} className="btn-tienda mt-3 h-11 px-7 rounded-full border-2 border-[var(--verde)] bg-[var(--acento)] text-[var(--sobre-acento)] font-semibold active:scale-[0.93] transition-transform">
-                {(config.armadorTextos && config.armadorTextos.boton) || "Armar mi box"} →
+                {(config.armadorTextos && config.armadorTextos.boton) || "Armar mi box"}
               </button>
             </div>
           </section>
