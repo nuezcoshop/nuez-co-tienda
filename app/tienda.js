@@ -1753,16 +1753,17 @@ function Detalle({ item, porId, carrito, cerrar, onAgregar }) {
               <>
                 <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-4">
                   <p className="text-3xl font-extrabold text-[var(--verde)]">
-                    {mostrar(precio)}
-                    <span className="text-sm font-semibold text-[var(--tinta-suave)]">{unidadPrecio}</span>
+                    {money(subtotal)}
+                    <span className="text-sm font-semibold text-[var(--tinta-suave)]"> · {esPeso ? formatoCantidad(cant, "kg") : cant === 1 ? "1 unidad" : cant + " unidades"}</span>
                   </p>
                   {conLista && (
-                    <span className="text-lg font-medium line-through opacity-60">{mostrar(precio * (opcion.precio_lista / opcion.precio_venta))}</span>
+                    <span className="text-lg font-medium line-through opacity-60">{money(subtotal * (opcion.precio_lista / opcion.precio_venta))}</span>
                   )}
                   {conLista && opcion.pct_online > 0 && (
                     <span className="rounded-full bg-[#d7472f] text-white text-sm font-extrabold px-3 py-1">{opcion.pct_online}%</span>
                   )}
                 </div>
+                <p className="text-xs text-[var(--tinta-suave)] mt-0.5">{mostrar(precio)}{esPeso ? " cada 100 g" : " cada uno"}</p>
                 {opcion.en_promo && opcion.promo_hasta && (
                   <p className="text-xs text-[var(--tinta-suave)] mt-1">
                     Válido hasta {new Date(opcion.promo_hasta).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", timeZone: "America/Argentina/Cordoba" })}
@@ -1854,13 +1855,12 @@ function Detalle({ item, porId, carrito, cerrar, onAgregar }) {
           <button
             onClick={() => onAgregar(opcion.id, cant)}
             disabled={max <= 0}
-            className="btn-tienda w-full h-14 rounded-2xl bg-[var(--acento)] hover:brightness-95 text-[var(--sobre-acento)] font-bold flex items-center justify-between px-5 active:scale-[0.99] disabled:opacity-50"
+            className="btn-tienda w-full h-14 rounded-2xl bg-[var(--acento)] hover:brightness-95 text-[var(--sobre-acento)] font-bold flex items-center justify-center px-5 active:scale-[0.99] disabled:opacity-50"
           >
             <span className="flex items-center gap-2">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5" /><circle cx="18" cy="20" r="1.5" /><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6" /></svg>
               Agregar al carrito
             </span>
-            <span>{money(subtotal)}</span>
           </button>
         </div>
       </div>
