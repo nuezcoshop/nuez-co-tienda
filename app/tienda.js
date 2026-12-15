@@ -151,6 +151,11 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
   const [busqueda, setBusqueda] = useState("");
   const [categoria, setCategoria] = useState("");
   const [condicionesSel, setCondicionesSel] = useState([]); // filtros rápidos: sin gluten, vegano, sin azúcar
+  const [orden, setOrden] = useState("destacados"); // destacados | az | menor | mayor
+  const [soloStock, setSoloStock] = useState(false);
+  const [precioDesde, setPrecioDesde] = useState("");
+  const [precioHasta, setPrecioHasta] = useState("");
+  const [panel, setPanel] = useState(""); // "" | "orden" | "filtrar"
   const [carritoAbierto, setCarritoAbierto] = useState(false);
   const [detalle, setDetalle] = useState(null); // producto abierto
   const [aviso, setAviso] = useState("");
@@ -374,15 +379,30 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
 
   const q = normalizarTexto(busqueda).trim();
   const palabras = q ? q.split(/\s+/) : [];
+  const precioMostrado = (i) => (i.tipo === "variantes" ? Math.min(...i.variantes.map((v) => v.precio_venta)) : i.tipo === "peso" ? i.precio_venta / 10 : i.precio_venta);
+  const pDesde = Number(String(precioDesde).replace(/\D/g, "")) || 0;
+  const pHasta = Number(String(precioHasta).replace(/\D/g, "")) || 0;
+  const hayFiltros = condicionesSel.length > 0 || soloStock || pDesde > 0 || pHasta > 0;
   const visibles = items
     .filter((i) => {
       if (categoria && categoria !== TODOS && i.categoria !== categoria) return false;
       if (condicionesSel.length > 0 && !condicionesSel.every((c) => (i.condiciones || []).includes(c))) return false;
+      if (soloStock && !i.hayStock) return false;
+      if (pDesde > 0 || pHasta > 0) {
+        const pm = precioMostrado(i);
+        if (pDesde > 0 && pm < pDesde) return false;
+        if (pHasta > 0 && pm > pHasta) return false;
+      }
       if (palabras.length === 0) return true;
       const texto = normalizarTexto(i.nombre + " " + (i.categoria || ""));
       return palabras.every((w) => texto.includes(w));
     })
-    .sort((a, b) => Number(b.hayStock) - Number(a.hayStock) || a.nombre.localeCompare(b.nombre));
+    .sort((a, b) => {
+      const stock = Number(b.hayStock) - Number(a.hayStock);
+      if (orden === "menor") return stock || precioMostrado(a) - precioMostrado(b) || a.nombre.localeCompare(b.nombre);
+      if (orden === "mayor") return stock || precioMostrado(b) - precioMostrado(a) || a.nombre.localeCompare(b.nombre);
+      return stock || a.nombre.localeCompare(b.nombre);
+    });
 
   // "Inicio" = sin categoría elegida ni búsqueda. "Todos" muestra el catálogo completo agrupado por categoría.
   // Editor visual del POS: permite cambiar entre inicio y tienda sin tocar botones.
@@ -515,6 +535,8 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
     grupos = [{ titulo: categoria, items: visibles }];
   } else if (q) {
     grupos = [{ titulo: "Resultados", items: visibles }];
+  } else if (orden !== "destacados" || hayFiltros) {
+    grupos = [{ titulo: "Productos", items: visibles }];
   } else {
     const mapa = {};
     visibles.forEach((i) => {
@@ -707,6 +729,13 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
           <Banners banners={bannersPrincipal} nombre={config.nombre} bienvenida={config.bienvenida} grande onEnlace={abrirEnlace} />
         </div>
       )}
+      {esInicio && (
+        <div className="px-4 mt-3 text-center">
+          <button onClick={irATienda} className="btn-tienda w-full max-w-sm h-12 rounded-full border-2 border-[var(--verde)] bg-[var(--acento)] text-[var(--sobre-acento)] font-bold text-base active:scale-[0.97] transition-transform">
+            Ir a la tienda →
+          </button>
+        </div>
+      )}
 
       <main className="max-w-5xl mx-auto px-4">
         {!esInicio && categorias.length > 0 && (
@@ -717,26 +746,21 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
             ))}
           </FilaCategorias>
         )}
-        {!esInicio && condicionesDisponibles.length > 0 && (
-          <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto mt-1 mb-1" style={{ scrollbarWidth: "none" }}>
-            {condicionesDisponibles.map((c) => {
-              const activo = condicionesSel.includes(c.id);
-              return (
-                <button
-                  key={c.id}
-                  onClick={() => setCondicionesSel((prev) => (prev.includes(c.id) ? prev.filter((x) => x !== c.id) : [...prev, c.id]))}
-                  className={`chip-tienda shrink-0 h-9 px-3 rounded-full border-2 border-[var(--verde)] text-[12px] font-semibold whitespace-nowrap transition-colors ${
-                    activo ? "bg-[var(--verde)] text-[var(--fondo)]" : "bg-transparent text-[var(--verde)]"
-                  }`}
-                  aria-pressed={activo}
-                >
-                  {c.nombre}
-                </button>
-              );
-            })}
+        {!esInicio && (
+          <div className="flex items-center gap-2 mt-3 mb-1">
+            <button onClick={() => setPanel("orden")} className="chip-tienda flex-1 h-11 rounded-full border-2 border-[var(--verde)] text-[var(--verde)] text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.97] transition-transform">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" /></svg>
+              Ordenar
+            </button>
+            <button onClick={() => setPanel("filtrar")} className="chip-tienda flex-1 h-11 rounded-full border-2 border-[var(--verde)] text-[var(--verde)] text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.97] transition-transform">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4L3 5Z" /></svg>
+              Filtrar{hayFiltros ? ` (${condicionesSel.length + (soloStock ? 1 : 0) + (pDesde > 0 || pHasta > 0 ? 1 : 0)})` : ""}
+            </button>
           </div>
         )}
-
+        {!esInicio && (
+          <p className="text-xs text-[var(--tinta-suave)] mb-1">{visibles.length} {visibles.length === 1 ? "producto" : "productos"}</p>
+        )}
 
         {esInicio && giftAviso && (
           <div className="mt-4 rounded-2xl bg-[var(--verde-claro)] px-4 py-3 text-sm text-[var(--verde)] font-semibold text-center">
@@ -846,6 +870,73 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
       {aviso && (
         <div className="fixed top-4 inset-x-0 z-[70] flex justify-center px-4 pointer-events-none">
           <div className="bg-[var(--tinta)] text-white text-sm font-medium rounded-full px-5 py-2.5 shadow-lg">{aviso}</div>
+        </div>
+      )}
+
+      {panel && !esInicio && (
+        <div className="fixed inset-0 z-[55]" onClick={() => setPanel("")}>
+          <div className="absolute inset-0 bg-black/40 fundir" />
+          <div className="absolute left-0 right-0 bottom-0 mx-auto max-w-lg max-h-[85vh] overflow-y-auto rounded-t-3xl bg-[var(--fondo)] shadow-xl p-5 pb-6" style={{ animation: "subir 0.28s cubic-bezier(0.2,0.7,0.2,1) both" }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-lg font-extrabold text-[var(--verde)]">{panel === "orden" ? "Ordenar por" : "Filtrar"}</h2>
+              <button onClick={() => setPanel("")} className="w-10 h-10 rounded-full text-lg text-[var(--verde)]" aria-label="Cerrar">✕</button>
+            </div>
+            {panel === "orden" && (
+              <div>
+                {[["destacados", "Como los mostramos (por categoría)"], ["az", "Nombre de la A a la Z"], ["menor", "Menor precio"], ["mayor", "Mayor precio"]].map(([k, t]) => (
+                  <button key={k} onClick={() => { setOrden(k); setPanel(""); }} className="w-full text-left flex items-center justify-between py-3.5 border-b border-[var(--borde)] text-[var(--verde)] font-semibold">
+                    <span>{t}</span>
+                    <span className={`w-5 h-5 rounded-full border-2 border-[var(--verde)] ${orden === k ? "bg-[var(--acento)]" : ""}`} />
+                  </button>
+                ))}
+              </div>
+            )}
+            {panel === "filtrar" && (
+              <div className="text-[var(--verde)]">
+                <p className="text-xs font-bold tracking-wide opacity-70 mb-1">CATEGORÍA</p>
+                <div className="mb-4">
+                  {[TODOS, ...categorias].map((c) => {
+                    const act = c === TODOS ? !categoria || categoria === TODOS : categoria === c;
+                    return (
+                      <button key={c} onClick={() => setCategoria(c)} className="w-full text-left flex items-center justify-between py-2.5 font-semibold">
+                        <span>{c === TODOS ? "Todas" : c}</span>
+                        <span className={`w-5 h-5 rounded-full border-2 border-[var(--verde)] ${act ? "bg-[var(--acento)]" : ""}`} />
+                      </button>
+                    );
+                  })}
+                </div>
+                {condicionesDisponibles.length > 0 && (
+                  <>
+                    <p className="text-xs font-bold tracking-wide opacity-70 mb-1">CARACTERÍSTICAS</p>
+                    <div className="mb-4">
+                      {condicionesDisponibles.map((c) => {
+                        const act = condicionesSel.includes(c.id);
+                        return (
+                          <button key={c.id} onClick={() => setCondicionesSel((prev) => (prev.includes(c.id) ? prev.filter((x) => x !== c.id) : [...prev, c.id]))} className="w-full text-left flex items-center justify-between py-2.5 font-semibold" aria-pressed={act}>
+                            <span>{c.nombre}</span>
+                            <span className={`w-5 h-5 rounded-md border-2 border-[var(--verde)] ${act ? "bg-[var(--acento)]" : ""}`} />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+                <button onClick={() => setSoloStock((v) => !v)} className="w-full text-left flex items-center justify-between py-2.5 font-semibold mb-3" aria-pressed={soloStock}>
+                  <span>Solo con stock</span>
+                  <span className={`w-5 h-5 rounded-md border-2 border-[var(--verde)] ${soloStock ? "bg-[var(--acento)]" : ""}`} />
+                </button>
+                <p className="text-xs font-bold tracking-wide opacity-70 mb-1">PRECIO</p>
+                <div className="flex gap-2 mb-5">
+                  <input value={precioDesde} onChange={(e) => setPrecioDesde(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Desde $" className="w-1/2 h-11 px-4 rounded-full border-2 border-[var(--verde)] bg-transparent outline-none text-base" />
+                  <input value={precioHasta} onChange={(e) => setPrecioHasta(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Hasta $" className="w-1/2 h-11 px-4 rounded-full border-2 border-[var(--verde)] bg-transparent outline-none text-base" />
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={() => { setCondicionesSel([]); setSoloStock(false); setPrecioDesde(""); setPrecioHasta(""); setCategoria(TODOS); }} className="flex-1 h-12 rounded-full border-2 border-[var(--verde)] font-bold">Limpiar</button>
+                  <button onClick={() => setPanel("")} className="btn-tienda flex-[2] h-12 rounded-full border-2 border-[var(--verde)] bg-[var(--acento)] text-[var(--sobre-acento)] font-bold">Ver {visibles.length} {visibles.length === 1 ? "producto" : "productos"}</button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
