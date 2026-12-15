@@ -760,7 +760,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" /></svg>
               Ordenar
             </button>
-            <button onClick={() => setPanel("filtrar")} className="chip-tienda flex-1 h-11 rounded-full border-2 border-[var(--verde)] text-[var(--verde)] text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.97] transition-transform">
+            <button onClick={() => { setSeccion("caract"); setPanel("filtrar"); }} className="chip-tienda flex-1 h-11 rounded-full border-2 border-[var(--verde)] text-[var(--verde)] text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.97] transition-transform">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4L3 5Z" /></svg>
               Filtrar{hayFiltros ? ` (${condicionesSel.length + (soloStock ? 1 : 0) + (pDesde > 0 || pHasta > 0 ? 1 : 0)})` : ""}
             </button>
