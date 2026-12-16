@@ -875,6 +875,13 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
             {config.horario && <p>{config.horario}</p>}
           </footer>
         )}
+        {(config.paginas || []).length > 0 && (
+          <nav className="mt-10 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm font-semibold text-[var(--verde)]" aria-label="Información">
+            {config.paginas.map((pg) => (
+              <a key={pg.slug} href={`/info/${pg.slug}`} className="underline underline-offset-4">{pg.titulo}</a>
+            ))}
+          </nav>
+        )}
         <NewsletterCaja />
         <div className="logo-final mt-12 mb-8 flex flex-col items-center text-center">
           {config.logo ? (
@@ -1031,6 +1038,11 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
             <button onClick={irATienda} className="text-left text-lg font-semibold py-4 linea-menu text-[var(--verde)]">
               Productos
             </button>
+            {(config.paginas || []).map((pg) => (
+              <a key={pg.slug} href={`/info/${pg.slug}`} className="text-lg font-semibold py-4 linea-menu text-[var(--verde)]">
+                {pg.titulo}
+              </a>
+            ))}
             {config.giftActivo && (
               <a href="/regalar" onClick={() => setMenuAbierto(false)} className="text-lg font-semibold py-4 linea-menu text-[var(--verde)]">
                 {config.giftTextos.menu}
