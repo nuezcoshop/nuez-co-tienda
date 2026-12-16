@@ -2617,7 +2617,7 @@ function Pedido({ bolsa, lineas, total, config, agregar, quitar, vaciar, refresc
               <span className="text-sm text-[var(--tinta-suave)]">Total de productos</span>
               <span className="text-xl font-extrabold">{money(total)}</span>
             </div>
-            <p className="text-[11px] leading-snug text-[var(--tinta-suave)] -mt-2 mb-3">Los precios publicados son en efectivo o transferencia. Consultá por otros medios de pago presenciales.</p>
+            <p className="text-[11px] leading-snug text-[var(--tinta-suave)] -mt-2 mb-3">Los precios publicados son en <b>efectivo</b> o <b>transferencia</b>. Consultá por otros medios de pago presenciales.</p>
             {cupon && !usaEscalon && (
               <div className="flex items-center justify-between mb-3 -mt-1">
                 <span className="text-sm text-[var(--tinta-suave)]">Descuento ({cupon.codigo})</span>
