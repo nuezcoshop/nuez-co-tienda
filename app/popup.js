@@ -60,7 +60,8 @@ export default function Popup({ titulo, boton, link, letraChica }) {
             <path d="M5 5l14 14M19 5L5 19" />
           </svg>
         </button>
-        {titulo && <h2 className="sin-tema text-2xl sm:text-3xl font-extrabold leading-tight mb-6 whitespace-pre-line">{titulo}</h2>}
+        {titulo && <h2 className="sin-tema text-xl sm:text-2xl font-semibold leading-snug mb-3 whitespace-pre-line">{titulo}</h2>}
+        {letraChica && <p className="mb-6 text-sm font-medium leading-relaxed opacity-90 whitespace-pre-line">{letraChica}</p>}
         {boton &&
           (link ? (
             <a href={link} target="_blank" rel="noopener noreferrer" onClick={cerrar} className={clase} style={estiloBoton}>
@@ -71,7 +72,6 @@ export default function Popup({ titulo, boton, link, letraChica }) {
               {boton}
             </button>
           ))}
-        {letraChica && <p className="mt-5 text-sm font-medium leading-relaxed opacity-90 whitespace-pre-line">{letraChica}</p>}
       </div>
     </div>
   );
