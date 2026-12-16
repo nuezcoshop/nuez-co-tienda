@@ -18,7 +18,7 @@ const enlacePopup = (l) => {
 };
 
 export default async function Page() {
-  const [prod, ban, cfg, catf, dest, arm, res, gift] = await Promise.all([
+  const [prod, ban, cfg, catf, dest, arm, res, gift, colec] = await Promise.all([
     supabase.from("tienda_productos").select("*").eq("combo_personalizado", false).order("nombre"),
     supabase.from("tienda_banners").select("*").order("orden"),
     // Datos editables desde la pantalla "Tienda online" del sistema. Si todavía no existen,
@@ -32,6 +32,7 @@ export default async function Page() {
     supabase.rpc("reservas_estado"),
     // Gift cards digitales: visibles solo si se activan desde el sistema.
     supabase.rpc("gift_card_tienda_config"),
+    supabase.rpc("tienda_colecciones_activas"),
   ]);
   const c = cfg.data || {};
 
@@ -50,6 +51,9 @@ export default async function Page() {
     armador: !!(arm && arm.data && arm.data.activo && arm.data.disponible),
     reservas: res && res.data && res.data.activo ? res.data : { activo: false },
     giftActivo: !!(gift && gift.data && gift.data.activo),
+    colecciones: Array.isArray(colec && colec.data)
+      ? colec.data.map((x) => ({ id: String(x.id), nombre: String(x.nombre || ""), icono: x.icono || "", ids: (x.ids || []).map(String) })).filter((x) => x.nombre)
+      : [],
     giftTextos: {
       titulo: c.gift_titulo || "Regalá una gift card",
       texto: c.gift_texto || "Elegí el monto y le llega por mail a quien quieras, el día que quieras.",

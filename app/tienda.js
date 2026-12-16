@@ -170,6 +170,16 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
   const [vista, setVista] = useState("inicio"); // "inicio" o "tienda"
   const [menuAbierto, setMenuAbierto] = useState(false);
 
+  // Categorías temporales (Fiestas, etc.): vienen del POS, con fechas. Se identifican con una clave que no choca con las categorías reales.
+  const colecciones = config.colecciones || [];
+  const claveCol = (c) => "__col_" + c.id;
+  const colPorClave = (k) => colecciones.find((c) => claveCol(c) === k) || null;
+  const enCol = (c, i) => c.ids.includes(String(i.id)) || (i.variantes || []).some((v) => c.ids.includes(String(v.id)));
+  const claveDesdeNombre = (n) => {
+    const c = colecciones.find((x) => x.nombre.toLowerCase() === String(n || "").toLowerCase());
+    return c ? claveCol(c) : n;
+  };
+
   // Enlaces directos (por ejemplo desde un banner): ?categoria=Granolas, ?buscar=yerba o ?producto=12
   useEffect(() => {
     try {
@@ -178,7 +188,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
       const bus = sp.get("buscar");
       const prod = sp.get("producto");
       if (cat) {
-        setCategoria(cat);
+        setCategoria(claveDesdeNombre(cat));
         setVista("tienda");
       }
       if (bus) {
@@ -208,7 +218,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
       u.searchParams.delete("categoria");
       u.searchParams.delete("buscar");
       u.searchParams.delete("producto");
-      if (categoria && categoria !== TODOS) u.searchParams.set("categoria", categoria);
+      if (categoria && categoria !== TODOS) u.searchParams.set("categoria", (colPorClave(categoria) || {}).nombre || categoria);
       if (busqueda.trim()) u.searchParams.set("buscar", busqueda.trim());
       if (detalle && detalle.id !== undefined) u.searchParams.set("producto", String(detalle.id));
       const nuevo = u.pathname + (u.search || "") + u.hash;
@@ -393,7 +403,10 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
   const hayFiltros = condicionesSel.length > 0 || soloStock || pDesde > 0 || pHasta > 0;
   const visibles = items
     .filter((i) => {
-      if (categoria && categoria !== TODOS && i.categoria !== categoria) return false;
+      if (categoria && categoria !== TODOS) {
+        const col = colPorClave(categoria);
+        if (col ? !enCol(col, i) : i.categoria !== categoria) return false;
+      }
       if (condicionesSel.length > 0 && !condicionesSel.every((c) => (i.condiciones || []).includes(c))) return false;
       if (soloStock && !i.hayStock) return false;
       if (pDesde > 0 || pHasta > 0) {
@@ -494,7 +507,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
       return;
     }
     if (cat || bus) {
-      setCategoria(cat || "");
+      setCategoria(claveDesdeNombre(cat || ""));
       setBusqueda(bus || "");
       setVista("tienda");
       window.scrollTo({ top: 0 });
@@ -540,20 +553,27 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
 
   let grupos;
   if (categoria && categoria !== TODOS) {
-    grupos = [{ titulo: categoria, items: visibles }];
+    const colSel = colPorClave(categoria);
+    grupos = [{ titulo: colSel ? colSel.nombre : categoria, icono: colSel ? colSel.icono : "", items: visibles }];
   } else if (q) {
     grupos = [{ titulo: "Resultados", items: visibles }];
   } else if (orden !== "destacados" || hayFiltros) {
     grupos = [{ titulo: "Productos", items: visibles }];
   } else {
     const mapa = {};
-    visibles.forEach((i) => {
+    visibles.filter((i) => !colecciones.some((c) => enCol(c, i))).forEach((i) => {
       const k = i.categoria || "Otros";
       (mapa[k] = mapa[k] || []).push(i);
     });
-    grupos = Object.entries(mapa)
-      .sort(([a], [b]) => (a === "Otros" ? 1 : b === "Otros" ? -1 : compararCategorias(a, b)))
-      .map(([titulo, its]) => ({ titulo, items: its }));
+    const gruposCol = colecciones
+      .map((c) => ({ titulo: c.nombre, icono: c.icono, items: visibles.filter((i) => enCol(c, i)) }))
+      .filter((g) => g.items.length > 0);
+    grupos = [
+      ...gruposCol,
+      ...Object.entries(mapa)
+        .sort(([a], [b]) => (a === "Otros" ? 1 : b === "Otros" ? -1 : compararCategorias(a, b)))
+        .map(([titulo, its]) => ({ titulo, items: its })),
+    ];
   }
 
   // Bloques de la página de inicio: el orden y cuáles se ven se eligen en el POS (Tienda online).
@@ -748,6 +768,9 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
       <main className="max-w-5xl mx-auto px-4">
         {!esInicio && categorias.length > 0 && (
           <FilaCategorias>
+            {colecciones.map((c) => (
+              <CirculoCategoria key={claveCol(c)} nombre={c.nombre} icono={c.icono} activo={categoria === claveCol(c)} onClick={() => setCategoria(claveCol(c))} />
+            ))}
             <CirculoCategoria nombre="Todos" activo={!categoria || categoria === TODOS} onClick={() => setCategoria(TODOS)} />
             {categorias.map((c) => (
               <CirculoCategoria key={c} nombre={c} activo={categoria === c} onClick={() => setCategoria(c)} />
@@ -799,6 +822,25 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
           </section>
         )}
 
+        {esInicio && colecciones.map((c) => {
+          const its = items.filter((i) => enCol(c, i));
+          if (its.length === 0) return null;
+          return (
+            <section key={claveCol(c)} className="mt-6 rev" data-bloque="coleccion">
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <h2 className="esc-tl text-lg font-bold text-[var(--verde)] flex items-center gap-2">
+                  {c.icono === "pino" && <IconoPino className="w-6 h-6 shrink-0" />}
+                  <Escalera texto={c.nombre} />
+                </h2>
+                <button onClick={() => { irATienda(); setCategoria(claveCol(c)); }} className="btn-tienda shrink-0 h-9 px-4 rounded-full border-2 border-[var(--verde)] bg-[var(--acento)] text-[var(--sobre-acento)] text-sm font-semibold active:scale-[0.93] transition-transform">
+                  Ver todo
+                </button>
+              </div>
+              <CarruselFavoritos items={its.slice(0, 12)} carrito={carrito} abrir={(item) => setDetalle(item)} />
+            </section>
+          );
+        })}
+
         {ordenInicio.filter((b) => !ocultos.includes(b)).map((b) => (
           <div key={b} data-bloque={b}>{bloquesInicio[b]}</div>
         ))}
@@ -812,7 +854,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
         {!esInicio && grupos.map((g) =>
           g.items.length === 0 ? null : (
             <section key={g.titulo} className="mt-6">
-              <h2 className="esc-tl text-lg font-bold text-[var(--verde)] mb-3"><Escalera texto={g.titulo} /></h2>
+              <h2 className="esc-tl text-lg font-bold text-[var(--verde)] mb-3 flex items-center gap-2">{g.icono === "pino" && <IconoPino className="w-6 h-6 shrink-0" />}<Escalera texto={g.titulo} /></h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-7">
                 {g.items.map((item, i) => (
                   <div key={item.id} className="casc flex" style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}>
@@ -912,14 +954,14 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
                   return (
                     <>
                       <div className="border-b border-[var(--borde)]">
-                        {cab("categoria", "CATEGORÍA", categoria && categoria !== TODOS ? categoria : "")}
+                        {cab("categoria", "CATEGORÍA", categoria && categoria !== TODOS ? (colPorClave(categoria) || {}).nombre || categoria : "")}
                         {seccion === "categoria" && (
                           <div className="pb-2">
-                            {[TODOS, ...categorias].map((c) => {
+                            {[TODOS, ...colecciones.map(claveCol), ...categorias].map((c) => {
                               const act = c === TODOS ? !categoria || categoria === TODOS : categoria === c;
                               return (
                                 <button key={c} onClick={() => setCategoria(c)} className="w-full text-left flex items-center justify-between py-2.5 font-semibold">
-                                  <span>{c === TODOS ? "Todas" : c}</span>
+                                  <span>{c === TODOS ? "Todas" : (colPorClave(c) || {}).nombre || c}</span>
                                   <span className={`w-5 h-5 rounded-full border-2 border-[var(--verde)] ${act ? "bg-[var(--acento)]" : ""}`} />
                                 </button>
                               );
@@ -1151,7 +1193,16 @@ function FilaCategorias({ children }) {
   );
 }
 
-function CirculoCategoria({ nombre, activo, onClick }) {
+function IconoPino({ className = "w-5 h-5" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 2.5 7.5 9h2.2L5.5 14.5h3L4 20h16l-4.5-5.5h3L14.3 9h2.2L12 2.5Z" />
+      <path d="M12 20v2" />
+    </svg>
+  );
+}
+
+function CirculoCategoria({ nombre, activo, onClick, icono }) {
   const ref = useRef(null);
   useEffect(() => {
     if (activo && ref.current) ref.current.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
@@ -1164,6 +1215,7 @@ function CirculoCategoria({ nombre, activo, onClick }) {
         activo ? "bg-[var(--acento)] text-[var(--sobre-acento)]" : "bg-transparent text-[var(--verde)]"
       }`}
     >
+      {icono === "pino" && <IconoPino className="w-5 h-5 mr-1.5 -ml-1 inline-block align-[-3px]" />}
       {nombre}
     </button>
   );
