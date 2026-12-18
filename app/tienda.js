@@ -100,7 +100,6 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
   const [extras, setExtras] = useState([]);
   const [extrasCargados, setExtrasCargados] = useState(false);
   const [armador, setArmador] = useState(false);
-  const [mostrador, setMostrador] = useState(null); // modo mostrador (solo con link de vendedor): { token, nombre }
   const [giftAviso, setGiftAviso] = useState(""); // código de gift card que llegó por el link del mail
   const [armadorNuevo, setArmadorNuevo] = useState(false); // versión con vista previa de la bandeja (en prueba: ?armar=1&nuevo=1)
   const extrasRef = useRef([]);
@@ -120,14 +119,11 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
       const sp = new URLSearchParams(window.location.search);
       if (sp.get("armar")) setArmador(true);
       if (sp.get("nuevo")) setArmadorNuevo(true);
+      // Los links viejos del modo mostrador ahora viven en una pantalla aparte (la tienda queda solo para clientes).
       const tm = String(sp.get("mostrador") || "").replace(/[^a-z0-9]/gi, "").slice(0, 80);
       if (tm) {
-        supabase.rpc("mostrador_validar", { p_token: tm }).then(({ data }) => {
-          if (data) {
-            setMostrador({ token: tm, nombre: data });
-            setArmador(true);
-          }
-        });
+        window.location.replace("/mostrador?k=" + tm);
+        return;
       }
       const gc = String(sp.get("gift") || "").replace(/\D/g, "").slice(0, 20);
       if (gc) {
@@ -1069,7 +1065,7 @@ export default function Tienda({ productos, banners, destacados = [], config, fo
         </div>
       )}
 
-      {armador && <ArmadorBox cerrar={() => setArmador(false)} alAgregar={agregarBox} mostrador={mostrador} />}
+      {armador && <ArmadorBox cerrar={() => setArmador(false)} alAgregar={agregarBox} />}
 
       {detalle && (
         <Detalle
