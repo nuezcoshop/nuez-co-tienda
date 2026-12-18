@@ -66,7 +66,7 @@ function Bandeja({ cfg, espacios, sel, porId, abierto, onTocar }) {
 
 const gramos = (p, cant) => (p.unidad === "kg" ? `${Math.round(Number(cant))} g` : `${Number(cant)} un.`);
 
-export default function ArmadorBox({ cerrar, alAgregar, nuevo = true }) {
+export default function ArmadorBox({ cerrar, alAgregar, nuevo = true, mostrador = null }) {
   const [cfg, setCfg] = useState(undefined); // undefined = cargando, null = no disponible
   const [sel, setSel] = useState([]); // producto_id por espacio
   const [abierto, setAbierto] = useState(0); // espacio que se está eligiendo
@@ -74,6 +74,7 @@ export default function ArmadorBox({ cerrar, alAgregar, nuevo = true }) {
   const [cotizando, setCotizando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
+  const [hecho, setHecho] = useState(null); // modo mostrador: box ya enviado a caja
   const reqId = useRef(0);
   const filas = useRef({}); // referencia de cada espacio, para llevar la pantalla hasta donde se sigue eligiendo
   const lista = useRef(null);
@@ -132,6 +133,27 @@ export default function ArmadorBox({ cerrar, alAgregar, nuevo = true }) {
     setAbierto(i);
   }
 
+  async function enviarMostrador() {
+    if (!completo || enviando) return;
+    setEnviando(true);
+    setError("");
+    const { data, error: e } = await supabase.rpc("armador_mostrador_enviar", { p_token: mostrador.token, p_items: items });
+    setEnviando(false);
+    if (e || !data || !data.ok) {
+      setError((data && data.mensaje) || "No pudimos enviarlo a caja. Probá de nuevo.");
+      cargar();
+      return;
+    }
+    setHecho({ sku: data.sku, precio: data.precio });
+  }
+  function armarOtro() {
+    setHecho(null);
+    setSel([]);
+    setAbierto(0);
+    setPrecio(null);
+    setError("");
+  }
+
   async function agregar() {
     if (!completo || enviando) return;
     setEnviando(true);
@@ -164,7 +186,8 @@ export default function ArmadorBox({ cerrar, alAgregar, nuevo = true }) {
       <div className="subir bg-[var(--fondo)] w-full sm:max-w-md max-h-[88vh] max-h-[88dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="px-5 pt-4 pb-2 shrink-0 relative">
           <button onClick={cerrar} className="absolute top-4 right-3 w-10 h-10 rounded-full bg-[var(--fondo-suave)] text-lg" aria-label="Cerrar">✕</button>
-          <h2 className="t-titulo text-2xl font-light leading-snug pr-10" style={{ fontWeight: 300 }}>Armá tu box</h2>
+          {mostrador && <p className="text-[11px] font-extrabold uppercase tracking-wide text-[var(--acento)] bg-[var(--verde)] inline-block px-2 py-0.5 rounded-full mb-1">Modo mostrador · {mostrador.nombre}</p>}
+          <h2 className="t-titulo text-2xl font-light leading-snug pr-10" style={{ fontWeight: 300 }}>{mostrador ? "Armá el box con el cliente" : "Armá tu box"}</h2>
           <p className="text-sm text-[var(--tinta-suave)] leading-snug mt-1">
             Elegí un producto para cada espacio de la bandeja. Podés repetir el mismo hasta {cfg ? cfg.max_repeticiones : 2} veces.
           </p>
@@ -186,7 +209,16 @@ export default function ArmadorBox({ cerrar, alAgregar, nuevo = true }) {
           )}
         </div>
 
-        <div ref={lista} className="px-5 pb-3 overflow-y-auto min-h-0 flex-1">
+        {hecho && (
+          <div className="px-5 pb-6 pt-2 text-center">
+            <div className="mx-auto w-16 h-16 rounded-full bg-[var(--verde)] text-[var(--fondo)] flex items-center justify-center text-3xl">✓</div>
+            <p className="t-titulo text-2xl font-light mt-3" style={{ fontWeight: 300 }}>Enviado a caja</p>
+            <p className="text-sm text-[var(--tinta-suave)] mt-1 leading-snug">Quedó como venta en espera. Se retoma desde la computadora de la caja.</p>
+            <p className="mt-3 text-sm font-semibold">Código {hecho.sku} · {money(hecho.precio)}</p>
+            <button onClick={armarOtro} className="btn-tienda mt-5 w-full h-12 rounded-2xl bg-[var(--acento)] text-[var(--sobre-acento)] font-bold">Armar otro box</button>
+          </div>
+        )}
+        <div ref={lista} className={`px-5 pb-3 overflow-y-auto min-h-0 flex-1 ${hecho ? "hidden" : ""}`}>
           {cfg === undefined && <p className="py-8 text-center text-[var(--tinta-suave)]">Cargando…</p>}
           {cfg === null && <p className="py-8 text-center text-[var(--tinta-suave)]">El armador de box todavía no está disponible. ¡Volvé pronto!</p>}
           {cfg && cfg.disponible === false && <p className="py-8 text-center text-[var(--tinta-suave)]">Por ahora no podemos armar más boxes. Escribinos por WhatsApp.</p>}
@@ -255,14 +287,14 @@ export default function ArmadorBox({ cerrar, alAgregar, nuevo = true }) {
           {error && <p className="mt-3 text-sm text-red-600 leading-snug">{error}</p>}
         </div>
 
-        {cfg && cfg.disponible !== false && (
+        {cfg && cfg.disponible !== false && !hecho && (
           <div className="px-5 pt-2 pb-5 shrink-0 bg-[var(--fondo)]">
             <button
-              onClick={agregar}
+              onClick={mostrador ? enviarMostrador : agregar}
               disabled={!completo || precio === null || enviando}
               className="btn-tienda w-full h-14 rounded-2xl bg-[var(--acento)] hover:brightness-95 text-[var(--sobre-acento)] font-bold flex items-center justify-between px-5 active:scale-[0.99] disabled:opacity-50"
             >
-              <span>{completo ? (enviando ? "Armando tu box…" : "Agregar al carrito") : `Completá los ${espacios.length} espacios`}</span>
+              <span>{completo ? (enviando ? (mostrador ? "Enviando a caja…" : "Armando tu box…") : mostrador ? "Confirmar y enviar a caja" : "Agregar al carrito") : `Completá los ${espacios.length} espacios`}</span>
               {completo && <span>{cotizando || precio === null ? "…" : money(precio)}</span>}
             </button>
           </div>
