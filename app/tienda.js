@@ -1456,9 +1456,9 @@ function Tarjeta({ item, carrito, abrir, variante = 0 }) {
     <button
       onClick={item.hayStock ? abrir : () => setAvisoAbierto(true)}
       data-v={variante % 3}
-      className={`tarjeta-prod text-left bg-transparent flex flex-col gap-1 w-full active:scale-[0.97] transition-transform ${item.hayStock ? "" : "opacity-60"}`}
+      className={`tarjeta-prod text-left bg-transparent flex flex-col gap-1 w-full active:scale-[0.97] transition-transform`}
     >
-      <div className="aspect-square bg-transparent relative p-0.5">
+      <div className={`aspect-square bg-transparent relative p-0.5 ${item.hayStock ? "" : "opacity-60"}`}>
         {item.foto_url ? (
           <img src={item.foto_url} alt={item.nombre} loading="lazy" decoding="async" className="w-full h-full object-cover" />
         ) : (
@@ -1490,11 +1490,11 @@ function Tarjeta({ item, carrito, abrir, variante = 0 }) {
         )}
       </div>
       <div className="info-tarjeta px-1 flex flex-col gap-1 flex-1 text-[var(--verde)]">
-        <div className="min-h-[2.5rem] flex items-end">
+        <div className={`min-h-[2.5rem] flex items-end ${item.hayStock ? "" : "opacity-60"}`}>
           <p className="t-titulo text-[15px] font-light leading-snug line-clamp-2" style={{ fontWeight: 300 }}>{item.nombre}</p>
         </div>
         <div className="flex items-center justify-between">
-          <p className="precio-tarjeta min-w-0 whitespace-nowrap text-[15px] font-extrabold">
+          <p className={`precio-tarjeta min-w-0 whitespace-nowrap text-[15px] font-extrabold ${item.hayStock ? "" : "opacity-60"}`}>
             {item.en_promo && item.pct_online > 0 ? (
               <span className="inline-flex items-start gap-2 align-top">
                 <span>{precioTexto}{listaTarjeta && <span className="block text-[12px] font-medium line-through opacity-60 leading-tight">{listaTarjeta}</span>}</span>
