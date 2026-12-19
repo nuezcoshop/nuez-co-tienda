@@ -227,7 +227,7 @@ export default function ArmadorBox({ cerrar, alAgregar, nuevo = true, mostrador 
           <h2 className="t-titulo text-2xl font-light leading-snug pr-10" style={{ fontWeight: 300 }}>{hecho ? "Enviado a caja" : enModoResumen ? "Detalle de la compra" : mostrador ? (cesta.length ? `Box ${cesta.length + 1} de esta compra` : "Armá el box con el cliente") : "Armá tu box"}</h2>
           {!enModoResumen && !hecho && (
             <p className="text-sm text-[var(--tinta-suave)] leading-snug mt-1">
-              Elegí un producto para cada espacio de la bandeja. Podés repetir el mismo hasta {cfg ? cfg.max_repeticiones : 2} veces. Tocá un espacio ya elegido para cambiarlo.
+              Elegí un producto para cada espacio de la bandeja. Podés repetir el mismo hasta {cfg ? cfg.max_repeticiones : 2} veces.
             </p>
           )}
           {cfg && nuevo && cfg.disponible !== false && !enModoResumen && !hecho && (
@@ -236,7 +236,8 @@ export default function ArmadorBox({ cerrar, alAgregar, nuevo = true, mostrador 
             </div>
           )}
           {cfg && !enModoResumen && !hecho && (
-            <div className="mt-2">
+            <div className="mt-1">
+              <p className={`text-center text-[11px] leading-4 text-[var(--tinta-suave)] mb-1 transition-opacity ${completos > 0 ? "opacity-100" : "opacity-0"}`}>↻ Tocá un espacio ya elegido para cambiarlo</p>
               <div className="flex justify-between text-xs font-semibold text-[var(--verde)] mb-1">
                 <span>Espacios completos</span>
                 <span>{completos} de {espacios.length}</span>
