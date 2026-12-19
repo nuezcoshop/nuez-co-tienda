@@ -74,7 +74,10 @@ export default function ArmadorBox({ cerrar, alAgregar, nuevo = true, mostrador 
   const [cotizando, setCotizando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
-  const [hecho, setHecho] = useState(null); // modo mostrador: box ya enviado a caja
+  const [hecho, setHecho] = useState(null); // modo mostrador: compra ya enviada a caja
+  const [cesta, setCesta] = useState([]); // modo mostrador: boxes ya armados de esta compra
+  const [resumen, setResumen] = useState(false); // modo mostrador: pantalla con el detalle de la compra
+  const [cliente, setCliente] = useState("");
   const reqId = useRef(0);
   const filas = useRef({}); // referencia de cada espacio, para llevar la pantalla hasta donde se sigue eligiendo
   const lista = useRef(null);
@@ -133,25 +136,57 @@ export default function ArmadorBox({ cerrar, alAgregar, nuevo = true, mostrador 
     setAbierto(i);
   }
 
+  // Detalle de lo que lleva el box armado: cada producto con sus gramos (si se repite, se suma).
+  function detalleActual() {
+    const ac = [];
+    espacios.forEach((tipo, i) => {
+      const p = porId[sel[i]];
+      if (!p) return;
+      const cant = Number(tipo === "g" ? p.cantidad_grande : p.cantidad_chico);
+      const ya = ac.find((x) => x.id === p.id);
+      if (ya) ya.cant += cant;
+      else ac.push({ id: p.id, nombre: p.nombre, unidad: p.unidad, cant });
+    });
+    return ac.map((x) => ({ nombre: x.nombre, txt: gramos(x, x.cant) }));
+  }
+  function agregarACompra() {
+    if (!completo || precio === null) return;
+    setCesta((c) => [...c, { items, precio, detalle: detalleActual() }]);
+    setSel([]);
+    setAbierto(0);
+    setPrecio(null);
+    setError("");
+    setResumen(true);
+  }
+  function armarOtro() {
+    setResumen(false);
+    setSel([]);
+    setAbierto(0);
+    setPrecio(null);
+    setError("");
+  }
+  function nuevaCompra() {
+    setHecho(null);
+    setCesta([]);
+    setCliente("");
+    armarOtro();
+  }
   async function enviarMostrador() {
-    if (!completo || enviando) return;
+    if (!cesta.length || enviando) return;
     setEnviando(true);
     setError("");
-    const { data, error: e } = await supabase.rpc("armador_mostrador_enviar", { p_token: mostrador.token, p_items: items });
+    const { data, error: e } = await supabase.rpc("armador_mostrador_enviar_varios", { p_token: mostrador.token, p_boxes: cesta.map((b) => b.items), p_cliente: cliente.trim() || null });
     setEnviando(false);
     if (e || !data || !data.ok) {
       setError((data && data.mensaje) || "No pudimos enviarlo a caja. Probá de nuevo.");
       cargar();
       return;
     }
-    setHecho({ sku: data.sku, precio: data.precio });
+    setHecho(cesta.map((b, i) => ({ ...b, sku: data.boxes?.[i]?.sku })));
   }
-  function armarOtro() {
-    setHecho(null);
-    setSel([]);
-    setAbierto(0);
-    setPrecio(null);
-    setError("");
+  function cerrarConAviso() {
+    if (mostrador && cesta.length && !hecho && !confirm("Hay box armados que todavía no se enviaron a caja. ¿Salir y perderlos?")) return;
+    cerrar();
   }
 
   async function agregar() {
@@ -177,26 +212,30 @@ export default function ArmadorBox({ cerrar, alAgregar, nuevo = true, mostrador 
     return () => clearTimeout(t);
   }, [abierto, sel.join("|")]);
 
+  const enModoResumen = !!mostrador && resumen && !hecho;
+  const totalCompra = cesta.reduce((a, b) => a + Number(b.precio || 0), 0);
   const veces = (id, excluir) => sel.filter((s, j) => s === id && j !== excluir).length;
   const tipoAbierto = abierto >= 0 ? espacios[abierto] : null;
   const opciones = tipoAbierto && cfg ? cfg.productos.filter((p) => Number(tipoAbierto === "g" ? p.cantidad_grande : p.cantidad_chico) > 0) : [];
 
   return (
-    <div className="fundir fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" onClick={cerrar}>
+    <div className="fundir fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" onClick={cerrarConAviso}>
       <div className="subir bg-[var(--fondo)] w-full sm:max-w-md max-h-[88vh] max-h-[88dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="px-5 pt-4 pb-2 shrink-0 relative">
-          <button onClick={cerrar} className="absolute top-4 right-3 w-10 h-10 rounded-full bg-[var(--fondo-suave)] text-lg" aria-label="Cerrar">✕</button>
+          <button onClick={cerrarConAviso} className="absolute top-4 right-3 w-10 h-10 rounded-full bg-[var(--fondo-suave)] text-lg" aria-label="Cerrar">✕</button>
           {mostrador && <p className="text-[11px] font-extrabold uppercase tracking-wide text-[var(--acento)] bg-[var(--verde)] inline-block px-2 py-0.5 rounded-full mb-1">Modo mostrador · {mostrador.nombre}</p>}
-          <h2 className="t-titulo text-2xl font-light leading-snug pr-10" style={{ fontWeight: 300 }}>{mostrador ? "Armá el box con el cliente" : "Armá tu box"}</h2>
-          <p className="text-sm text-[var(--tinta-suave)] leading-snug mt-1">
-            Elegí un producto para cada espacio de la bandeja. Podés repetir el mismo hasta {cfg ? cfg.max_repeticiones : 2} veces.
-          </p>
-          {cfg && nuevo && cfg.disponible !== false && (
+          <h2 className="t-titulo text-2xl font-light leading-snug pr-10" style={{ fontWeight: 300 }}>{hecho ? "Enviado a caja" : enModoResumen ? "Detalle de la compra" : mostrador ? (cesta.length ? `Box ${cesta.length + 1} de esta compra` : "Armá el box con el cliente") : "Armá tu box"}</h2>
+          {!enModoResumen && !hecho && (
+            <p className="text-sm text-[var(--tinta-suave)] leading-snug mt-1">
+              Elegí un producto para cada espacio de la bandeja. Podés repetir el mismo hasta {cfg ? cfg.max_repeticiones : 2} veces. Tocá un espacio ya elegido para cambiarlo.
+            </p>
+          )}
+          {cfg && nuevo && cfg.disponible !== false && !enModoResumen && !hecho && (
             <div className="mt-2">
               <Bandeja cfg={cfg} espacios={espacios} sel={sel} porId={porId} abierto={abierto} onTocar={(i) => (sel[i] ? vaciar(i) : setAbierto(i))} />
             </div>
           )}
-          {cfg && (
+          {cfg && !enModoResumen && !hecho && (
             <div className="mt-2">
               <div className="flex justify-between text-xs font-semibold text-[var(--verde)] mb-1">
                 <span>Espacios completos</span>
@@ -210,15 +249,53 @@ export default function ArmadorBox({ cerrar, alAgregar, nuevo = true, mostrador 
         </div>
 
         {hecho && (
-          <div className="px-5 pb-6 pt-2 text-center">
-            <div className="mx-auto w-16 h-16 rounded-full bg-[var(--verde)] text-[var(--fondo)] flex items-center justify-center text-3xl">✓</div>
-            <p className="t-titulo text-2xl font-light mt-3" style={{ fontWeight: 300 }}>Enviado a caja</p>
-            <p className="text-sm text-[var(--tinta-suave)] mt-1 leading-snug">Quedó como venta en espera. Se retoma desde la computadora de la caja.</p>
-            <p className="mt-3 text-sm font-semibold">Código {hecho.sku} · {money(hecho.precio)}</p>
-            <button onClick={armarOtro} className="btn-tienda mt-5 w-full h-12 rounded-2xl bg-[var(--acento)] text-[var(--sobre-acento)] font-bold">Armar otro box</button>
+          <div className="px-5 pb-6 pt-2 overflow-y-auto min-h-0 flex-1">
+            <div className="text-center">
+              <div className="mx-auto w-14 h-14 rounded-full bg-[var(--verde)] text-[var(--fondo)] flex items-center justify-center text-2xl">✓</div>
+              <p className="text-sm text-[var(--tinta-suave)] mt-2 leading-snug">Quedó como una venta en espera. Se retoma desde la computadora de la caja.</p>
+            </div>
+            <div className="mt-4 space-y-2">
+              {hecho.map((b, i) => (
+                <div key={i} className="rounded-2xl border-2 border-[var(--borde)] p-3">
+                  <p className="text-sm font-bold">Box {i + 1} · código {b.sku} · {money(b.precio)}</p>
+                  <ul className="mt-1 text-sm leading-snug">
+                    {b.detalle.map((d, j) => (<li key={j} className="flex justify-between gap-3"><span>{d.nombre}</span><span className="font-semibold shrink-0">{d.txt}</span></li>))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            <button onClick={nuevaCompra} className="btn-tienda mt-4 w-full h-12 rounded-2xl bg-[var(--acento)] text-[var(--sobre-acento)] font-bold">Nueva compra</button>
           </div>
         )}
-        <div ref={lista} className={`px-5 pb-3 overflow-y-auto min-h-0 flex-1 ${hecho ? "hidden" : ""}`}>
+        {enModoResumen && (
+          <>
+            <div className="px-5 pb-2 overflow-y-auto min-h-0 flex-1">
+              <div className="space-y-2">
+                {cesta.map((b, i) => (
+                  <div key={i} className="rounded-2xl border-2 border-[var(--borde)] p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-bold">Box {i + 1} · {money(b.precio)}</p>
+                      <button onClick={() => setCesta((c) => c.filter((_, j) => j !== i))} className="text-xs text-red-600 font-semibold">Quitar</button>
+                    </div>
+                    <ul className="mt-1 text-sm leading-snug">
+                      {b.detalle.map((d, j) => (<li key={j} className="flex justify-between gap-3"><span>{d.nombre}</span><span className="font-semibold shrink-0">{d.txt}</span></li>))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+              <input value={cliente} onChange={(e) => setCliente(e.target.value)} maxLength={60} placeholder="Nombre del cliente (opcional)" className="mt-3 w-full h-11 px-3 rounded-xl border border-[var(--borde)] bg-[var(--fondo)] text-sm outline-none" />
+              {error && <p className="mt-3 text-sm text-red-600 leading-snug">{error}</p>}
+            </div>
+            <div className="px-5 pt-2 pb-5 shrink-0 bg-[var(--fondo)] space-y-2">
+              <button onClick={armarOtro} disabled={enviando} className="btn-tienda w-full h-12 rounded-2xl border-2 border-[var(--verde)] text-[var(--verde)] font-bold active:scale-[0.99] disabled:opacity-50">+ Armar otro box</button>
+              <button onClick={enviarMostrador} disabled={!cesta.length || enviando} className="btn-tienda w-full h-14 rounded-2xl bg-[var(--acento)] hover:brightness-95 text-[var(--sobre-acento)] font-bold flex items-center justify-between px-5 active:scale-[0.99] disabled:opacity-50">
+                <span>{enviando ? "Enviando a caja…" : `Enviar a caja · ${cesta.length} ${cesta.length === 1 ? "box" : "box"}`}</span>
+                <span>{money(totalCompra)}</span>
+              </button>
+            </div>
+          </>
+        )}
+        <div ref={lista} className={`px-5 pb-3 overflow-y-auto min-h-0 flex-1 ${hecho || enModoResumen ? "hidden" : ""}`}>
           {cfg === undefined && <p className="py-8 text-center text-[var(--tinta-suave)]">Cargando…</p>}
           {cfg === null && <p className="py-8 text-center text-[var(--tinta-suave)]">El armador de box todavía no está disponible. ¡Volvé pronto!</p>}
           {cfg && cfg.disponible === false && <p className="py-8 text-center text-[var(--tinta-suave)]">Por ahora no podemos armar más boxes. Escribinos por WhatsApp.</p>}
@@ -287,14 +364,14 @@ export default function ArmadorBox({ cerrar, alAgregar, nuevo = true, mostrador 
           {error && <p className="mt-3 text-sm text-red-600 leading-snug">{error}</p>}
         </div>
 
-        {cfg && cfg.disponible !== false && !hecho && (
+        {cfg && cfg.disponible !== false && !hecho && !enModoResumen && (
           <div className="px-5 pt-2 pb-5 shrink-0 bg-[var(--fondo)]">
             <button
-              onClick={mostrador ? enviarMostrador : agregar}
+              onClick={mostrador ? agregarACompra : agregar}
               disabled={!completo || precio === null || enviando}
               className="btn-tienda w-full h-14 rounded-2xl bg-[var(--acento)] hover:brightness-95 text-[var(--sobre-acento)] font-bold flex items-center justify-between px-5 active:scale-[0.99] disabled:opacity-50"
             >
-              <span>{completo ? (enviando ? (mostrador ? "Enviando a caja…" : "Armando tu box…") : mostrador ? "Confirmar y enviar a caja" : "Agregar al carrito") : `Completá los ${espacios.length} espacios`}</span>
+              <span>{completo ? (enviando ? "Armando tu box…" : mostrador ? "Agregar a la compra" : "Agregar al carrito") : `Completá los ${espacios.length} espacios`}</span>
               {completo && <span>{cotizando || precio === null ? "…" : money(precio)}</span>}
             </button>
           </div>
