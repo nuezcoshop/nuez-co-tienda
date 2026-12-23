@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
+import { permanentRedirect } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { coloresDesde } from "@/lib/colores";
-import { SITE, slugify, dinero, productosPorCategoria } from "@/lib/seo";
+import { SITE, slugify, dinero, productosPorCategoria, indexable } from "@/lib/seo";
 
 // Página de una categoría para Google ("Frutos secos en Río Cuarto"). Para comprar, cada producto lleva a la tienda.
 export const revalidate = 300;
@@ -9,12 +9,15 @@ export const revalidate = 300;
 async function cargar(slug) {
   const grupos = await productosPorCategoria(supabase);
   const nombre = Object.keys(grupos).find((c) => slugify(c) === slug);
-  return nombre ? { nombre, productos: grupos[nombre] } : null;
+  if (nombre) return { nombre, productos: grupos[nombre] };
+  // Enlaces viejos que Google todavía conserva (categoría renombrada): se llevan a la actual más parecida, o a la portada.
+  const parecida = Object.keys(grupos).find((c) => slugify(c).startsWith(slug + "-") || slug.startsWith(slugify(c) + "-"));
+  return { redirigir: parecida ? `/categoria/${slugify(parecida)}` : "/" };
 }
 
 export async function generateMetadata({ params }) {
   const d = await cargar(params.slug);
-  if (!d) return { title: "Categoría no encontrada", robots: { index: false } };
+  if (d.redirigir) return { title: "Nuez Co", robots: { index: false } };
   const ejemplos = d.productos.slice(0, 4).map((p) => p.nombre).join(", ");
   const titulo = `${d.nombre} en Río Cuarto | Nuez Co`;
   const descripcion = `${d.nombre} en Río Cuarto: ${ejemplos} y más. Comprá online con envío a domicilio o retiro en Nuez Co, dietética y tienda natural.`.slice(0, 158);
@@ -22,6 +25,7 @@ export async function generateMetadata({ params }) {
   return {
     title: titulo,
     description: descripcion,
+    robots: indexable(d.productos) ? { index: true, follow: true } : { index: false, follow: true },
     alternates: { canonical: `/categoria/${params.slug}` },
     openGraph: { title: titulo, description: descripcion, url: `/categoria/${params.slug}`, type: "website", locale: "es_AR", ...(foto ? { images: [{ url: foto }] } : {}) },
   };
@@ -29,7 +33,7 @@ export async function generateMetadata({ params }) {
 
 export default async function Categoria({ params }) {
   const d = await cargar(params.slug);
-  if (!d) notFound();
+  if (d.redirigir) permanentRedirect(d.redirigir);
   const { data: c } = await supabase.from("tienda_config").select("color_principal, color_fondo, color_acento, nombre").eq("id", 1).maybeSingle();
   const colores = coloresDesde(c?.color_principal, c?.color_fondo, c?.color_acento);
   const nombreTienda = c?.nombre || "Nuez Co";
